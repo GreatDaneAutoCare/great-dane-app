@@ -426,19 +426,16 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
       <p class="awarn" id="aWarn" role="status"></p>
       <div class="acts" style="margin-top:6px"><button type="button" id="aSave" class="pri">Set appointment</button><button type="button" id="aClear" hidden>Clear</button></div>
       <p class="hint" id="aInfo"></p></div>
-    <div class="meta" style="margin-top:8px">Customer notes</div><div id="qNotes"></div>
-    <div class="meta" style="margin-top:8px">Services they picked</div><div id="qSvc"></div>
+    <div hidden><div id="qNotes"></div><div id="qSvc"></div></div>
     <div class="meta" style="margin-top:12px">Quote lines</div>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="qtot"><span>Total</span><b id="qTot"></b></div>
-    <label for="qCost">Parts and supplies cost ($)</label><input id="qCost" type="number" inputmode="decimal" readonly>
-    <div class="qtot prof" style="font-weight:600"><span id="qFeeL">Square fee</span><span id="qSqFee"></span></div>
-    <div class="qtot prof"><span>Profit</span><b id="qProf"></b></div>
+    <input id="qCost" type="hidden"><div hidden><span id="qFeeL"></span><span id="qSqFee"></span><textarea id="qMsg"></textarea><button type="button" id="qSave">Save</button></div>
+    <div class="qtot prof"><span>Profit after parts and Square fee</span><b id="qProf"></b></div>
     <p class="hint" id="qHint"></p>
-    <label for="qMsg">Text to send</label><textarea id="qMsg"></textarea>
-    <div class="acts dock" style="align-items:center"><button type="button" id="qSave">Save</button><a class="btn pri" id="qSms" target="_top">Text the quote</a><label class="tick" style="margin:0"><input type="checkbox" id="qTexted"> Texted</label></div>
+    <div class="acts dock" style="align-items:center"><a class="btn pri" id="qSms" target="_top">Text the quote</a><label class="tick" style="margin:0"><input type="checkbox" id="qTexted"> Texted</label></div>
   </div>
   <div id="ti" hidden>
     <div class="panel noprint">
@@ -494,9 +491,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <label for="pMethod">Paid by</label><select id="pMethod"><option value="online">Square pay link (online): 3.3% + 30¢</option><option value="card">Tap, dip or swipe: 2.6% + 15¢</option><option value="cash">Cash: no fee</option></select>
     <div class="qtot prof" style="font-weight:600"><span>Square fee</span><span id="pFee"></span></div>
     <div class="qtot prof"><span>Profit</span><b id="pProf"></b></div>
-    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link</button><button type="button" id="pSave">Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
+    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link</button><button type="button" id="pSave" hidden>Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
     <p class="hint" id="pLinkInfo"></p>
-    <p class="hint" id="pHint">Paste your Square payment link and Google review link at the top of Code.gs to include them in these texts.</p>
+    <p class="hint" id="pHint" hidden></p>
   </div>
   <div id="tt" class="panel" hidden>
     <label for="tPick">Choose a text</label><select id="tPick"></select>
@@ -505,9 +502,8 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <p class="hint">Opens your phone's Messages with the text filled in. You still press Send.</p>
   </div>
   <div id="tx" class="panel" hidden>
-    <div class="pcard"><b id="xYmm"></b><div id="xVin" class="vin"></div><div class="acts"><button type="button" id="xCopy">Copy VIN</button></div><div id="xOwn" class="hint"></div></div>
-    <div class="pcard"><div class="meta">From the VIN</div><div id="xDec" class="dec">Looking up...</div><div class="acts"><button type="button" id="xRe">Look up again</button></div></div>
-    <label for="xMiles">Miles</label><input id="xMiles" type="text" inputmode="numeric" data-x="miles" autocomplete="off">
+    <div class="pcard"><b id="xYmm" hidden></b><div class="meta">VIN</div><div id="xVin" class="vin"></div><div id="xDec" class="dec">Looking up...</div><div class="acts"><button type="button" id="xCopy">Copy VIN</button><button type="button" id="xRe" hidden>Look up again</button></div><div id="xOwn" class="hint"></div></div>
+    <div hidden><input id="xMiles" type="text" data-x="miles"></div>
     <div id="xOilWrap">
     <div class="two"><div><label for="xWt">Oil weight (e.g. 0W-20)</label><input id="xWt" type="text" data-x="wt" autocomplete="off"></div><div><label for="xCap">Oil capacity (quarts)</label><input id="xCap" type="text" inputmode="decimal" data-x="cap" autocomplete="off"></div></div>
     <div class="acts"><a class="btn" id="xLook" target="_blank" rel="noopener">Look up oil weight and capacity</a></div>
@@ -517,19 +513,18 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="meta" style="margin-top:12px">Parts for this job</div>
     <div id="xRows"></div>
     <div class="acts"><button type="button" id="xAddPart" class="btn">+ Add a part</button></div>
-    <label for="xNotes">Parts notes</label><textarea id="xNotes" data-x="notes" style="min-height:70px"></textarea>
+    <div id="xNotesW" hidden><label for="xNotes">Parts notes</label><textarea id="xNotes" data-x="notes" style="min-height:70px"></textarea></div>
     <div class="meta" style="margin-top:12px">Final parts cost</div>
     <div id="xSum" class="pcard"></div>
-    <p class="hint">Type prices before tax. The amount on the right of each line includes sales tax, and the total goes to Parts cost on the Quote and Pay tabs.</p>
     <div class="meta" style="margin-top:12px">Receipts</div>
     <div id="xRec"></div>
     <div class="acts"><button type="button" id="xRecAdd" class="btn">+ Add receipt</button></div>
     <input id="xRecFile" type="file" accept="image/*" capture="environment" hidden>
     <p class="status" id="xMsg" role="status"></p>
-    <p class="hint">Everything saves on its own. Parts are listed from the services on this job. Find opens a search at the store you pick, for this vehicle or for the part number if you typed one.</p>
+    <p class="hint">Everything saves on its own. Type prices before tax; the total with tax goes to the Pay tab.</p>
   </div>
   <div id="tm" class="panel" hidden>
-    <div class="mtop"><button type="button" id="mRefresh" class="btn sm">Check for replies</button></div>
+    <div class="mtop" hidden><button type="button" id="mRefresh" class="btn sm">Check for replies</button></div>
     <div id="mThread" class="thread"></div>
     <div id="mOutBox" hidden>
     <div class="mbar"><div class="seg mmode" role="group" aria-label="Message type"><button type="button" id="mModeT" class="on" aria-pressed="true">Text customer</button><button type="button" id="mModeN" aria-pressed="false">Private note</button></div>
@@ -553,7 +548,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 </div>
 <div id="vRem" hidden>
   <h1 class="vt">Reminders</h1>
-  <p class="hint">Customers coming due for their next oil change (about 3 months after their last one). Tap Text to send a friendly reminder with your booking link.</p>
+  <p class="hint">Oil change customers coming up on 6 months since their service. Tap Text reminder to send your booking link.</p>
   <div id="remList"></div>
 </div>
 <div id="vPrices" hidden>
@@ -820,7 +815,7 @@ function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=fa
     done:['Ask for a review','Happy customers bring the next ones.','Text review request']};
   var m=map[s],here={new:'q',quoted:'x',bill:'p',finish:'p',done:'p'}[s]===TAB,lab=m[2];
   if(here)lab={new:'Text the quote',quoted:'Start inspection',bill:'Text the bill',finish:'Mark done',done:'Text review request'}[s];
-  var hide=false;
+  var hide=here&&(s==='new'||s==='bill'||s==='finish'||(s==='done'&&!$('pRev').hidden));
   if(s==='done'){var rw=reviewSent();if(rw){m=['All finished. Review sent '+rw.split(',')[0]+'.','Review request sent '+rw+'.'];hide=true}}
   if(s==='bill'){var bw=billWhen();if(bw){m=['Bill sent '+bw.split(',')[0]+'. Waiting on payment.','Bill sent '+bw+'. Check Paid on the Pay tab when the money comes in.'];lab=TAB==='p'?'Text the bill again':'Open pay'}}
   $('nextT').textContent=m[0];$('nextS').textContent=m[1];$('nextBtn').textContent=lab;$('nextBtn').hidden=hide}
@@ -1015,7 +1010,7 @@ function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
   PRICES.forEach(function(p,i){var o=el('option','',p.n+(p.p!==''?' - '+money(p.p):''));o.value=String(i);s.appendChild(o)})}
 function renderQuote(){
-  $('qSvc').style.whiteSpace='pre-line';$('qSvc').textContent=parseSvc(J.svc).map(function(l){return l.n}).join('\n')||'None listed';var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when,J.loc].filter(Boolean).join(' - ');
+  $('qSvc').style.whiteSpace='pre-line';$('qSvc').textContent=parseSvc(J.svc).map(function(l){return l.n}).join('\n')||'None listed';var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');
   $('qNotes').textContent=J.notes||'None';$('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
   Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw()}
@@ -1123,7 +1118,7 @@ var STORES=[['AutoZone','https://www.autozone.com/searchresult?searchText='],['O
 function engStr(d){if(!d)return '';var p=[];if(d.disp&&!isNaN(Number(d.disp)))p.push(Number(d.disp).toFixed(1)+'L');if(d.cyl)p.push(d.cyl+'-cyl');if(d.turbo&&/turbo/i.test(d.turbo))p.push('Turbo');if(d.fuel&&!/^gasoline$/i.test(d.fuel))p.push(d.fuel);return p.join(' ')}
 function trimStr(d){return d?[d.trim,d.series&&d.series!==d.trim?d.series:''].filter(Boolean).join(' '):''}
 function vehQ(){var d=X.dec;return [ymm(J),trimStr(d),engStr(d)].filter(Boolean).join(' ')}
-function xDecDraw(msg){var d=X.dec,box=$('xDec');box.innerHTML='';
+function xDecDraw(msg){var d=X.dec,box=$('xDec');box.innerHTML='';$('xRe').hidden=!(msg&&String(J&&J.vin||'').replace(/\W/g,'').length===17&&!/looking/i.test(msg));
   if(msg||!d){box.textContent=msg||'No details yet.';return}
   [['Trim',trimStr(d)],['Engine',[engStr(d),d.engineModel].filter(Boolean).join(' - ')],['Power',d.hp?d.hp+' hp':''],['Drive',d.drive],['Trans',d.trans],['Body',d.body]].forEach(function(r){if(!r[1])return;var l=el('div');l.appendChild(el('b','',r[0]+': '));l.appendChild(document.createTextNode(r[1]));box.appendChild(l)});
   if(!box.childNodes.length)box.textContent='The VIN decoder had no details for this vehicle.'}
@@ -1158,10 +1153,10 @@ function autoParts(){var out=[],seen={},oil=false,type='';
   return {oil:oil,type:type,parts:out}}
 function partLines(){var a=autoParts();return {oil:a.oil,type:a.type,lines:a.parts.concat((X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
 function ppGet(k){X.pp=X.pp||{};return X.pp[k]||(X.pp[k]={})}
-function xDraw(){
+function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
   $('xYmm').textContent=ymm(J)||'Vehicle not listed';
-  var v=String(J.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('xVin').textContent=v||'No VIN given';
-  $('xOwn').textContent=J.own?('Customer has their own parts: '+J.own):'';
+  var v=String(J.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('xVin').textContent=v||'No VIN given';$('xCopy').hidden=v.length!==17;
+  $('xOwn').textContent=/^\s*y/i.test(String(J.own||''))?'Customer is supplying their own parts.':'';
   $('xMiles').value=X.miles||'';$('xWt').value=X.wt||'';$('xCap').value=X.cap||'';$('xNotes').value=X.notes||'';
   var P=partLines();$('xOilWrap').hidden=!P.oil;
   var box=$('xRows');box.innerHTML='';
