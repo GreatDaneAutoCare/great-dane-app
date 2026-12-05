@@ -377,6 +377,10 @@ textarea.mout.note::placeholder{color:#7A6A20}
 .sec{min-height:38px;padding:5px 76px}
 .sec .mk{min-height:0!important;min-width:0!important;top:5px;bottom:5px;right:6px;height:auto;display:flex;align-items:center;padding:0 10px;font-size:.7rem;font-weight:700;line-height:1;letter-spacing:.04em;white-space:nowrap}
 
+.estbox{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem;background:var(--panel)}
+.estbox.ok{border-color:var(--g)}.estbox a{font-weight:700;color:var(--accent)}
+.ar2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ar2>div{min-width:0}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -435,6 +439,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <input id="qCost" type="hidden"><div hidden><span id="qFeeL"></span><span id="qSqFee"></span><textarea id="qMsg"></textarea><button type="button" id="qSave">Save</button></div>
     <div class="qtot prof"><span>Profit after parts and Square fee</span><b id="qProf"></b></div>
     <p class="hint" id="qHint"></p>
+    <div class="estbox" id="qEst"><span id="qEstS"></span> <a id="qEstL" target="_blank" rel="noopener" hidden>View</a></div>
     <div class="acts dock" style="align-items:center"><a class="btn pri" id="qSms" target="_top">Text the quote</a><label class="tick" style="margin:0"><input type="checkbox" id="qTexted"> Texted</label></div>
   </div>
   <div id="ti" hidden>
@@ -491,6 +496,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <label for="pMethod">Paid by</label><select id="pMethod"><option value="online">Square pay link (online): 3.3% + 30¢</option><option value="card">Tap, dip or swipe: 2.6% + 15¢</option><option value="cash">Cash: no fee</option></select>
     <div class="qtot prof" style="font-weight:600"><span>Square fee</span><span id="pFee"></span></div>
     <div class="qtot prof"><span>Profit</span><b id="pProf"></b></div>
+    <div class="ar2"><div><label for="pOdo">Odometer</label><input id="pOdo" type="text" inputmode="numeric" data-x="odo" autocomplete="off"></div><div><label for="pTag">Tag (optional)</label><input id="pTag" type="text" data-x="tag" autocomplete="off" autocapitalize="characters"></div></div>
+    <div class="acts"><button type="button" id="pInv">Make invoice</button><a class="btn" id="pInvL" target="_blank" rel="noopener" hidden>View invoice</a></div>
+    <p class="hint" id="pInvInfo"></p>
     <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link</button><button type="button" id="pSave" hidden>Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
     <p class="hint" id="pLinkInfo"></p>
     <p class="hint" id="pHint" hidden></p>
@@ -779,15 +787,19 @@ async function loadJobs(){
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care! Your total for this service is '+money(tot)+'.'+((payUrl()||CFG.square)?' You can pay securely here: '+(payUrl()||CFG.square):'')+(invUrl()?' Your invoice: '+invUrl():'')}
+function invUrl(){var t=amt();return J&&J.inv&&J.inv.url&&Math.abs(Number(J.inv.amt)-t)<0.005?J.inv.url:''}
+function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pInv').hidden=!!u;if(u)a.href=u;
+  i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'The amount changed since the invoice was made. Tap Make invoice again.':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
 function payUrl(){var t=amt();return J&&J.pay&&J.pay.url&&Math.abs(Number(J.pay.amt)-t)<0.005?J.pay.url:''}
 function payLinks(){
   var tot=amt();
   var inf=$('pLinkInfo');
   if(J.pay&&J.pay.url){inf.textContent=payUrl()?('Pay link ready for '+money(J.pay.amt)+'. It goes in the bill text.'):('The amount changed since the pay link was made for '+money(J.pay.amt)+'. Tap Make pay link again.')}
   else inf.textContent=CFG.square?'No exact pay link yet. Tap Make pay link, or the bill uses your any-amount Square link.':'No pay link yet. Tap Make pay link before texting the bill.';
-  $('pBill').href=sms(J.phone,'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care! Your total for this service is '+money(tot)+'.'+((payUrl()||CFG.square)?' You can pay securely here: '+(payUrl()||CFG.square):''));
+  $('pBill').href=sms(J.phone,billText());invDraw();
   $('pRev').href=sms(J.phone,'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care! If you were happy with the service, would you leave us a quick review?'+(CFG.review?' '+CFG.review:'')+' It helps a small local business a lot.');
-  $('pHint').hidden=!!((CFG.square||payUrl())&&CFG.review);$('pLink').hidden=!!payUrl();autoPayLink()}
+  $('pHint').hidden=!!((CFG.square||payUrl())&&CFG.review);$('pLink').hidden=!!payUrl();autoPayLink();autoInv()}
 function renderInsp(){
   var has=!!J.report;$('iLinkBox').hidden=!has;
   if(has){var a=$('iLink');a.textContent=J.report;a.href=J.report;
@@ -878,7 +890,7 @@ function apptCheck(){var dv=$('aDate').value,tv=$('aTime').value,w=$('aWarn');w.
 ['aDate','aTime','aDur'].forEach(function(i){$(i).addEventListener('change',apptCheck)});
 $('aSave').addEventListener('click',async function(){var dv=$('aDate').value,tv=$('aTime').value;if(!dv||!tv){$('aWarn').textContent='Pick a date and time.';return}
   var st=new Date(dv+'T'+tv),iso=isoLocal(st),dur=+$('aDur').value,j0=J,b=this;b.disabled=true;$('aInfo').textContent='Saving...';
-  try{var r=await gs('saveAppt',[J.row,J.ts,iso,dur,st.getTime()]);if(J===j0){J.appt=r.start;J.dur=r.dur;renderAppt();qMsgAuto()}}
+  try{var r=await gs('saveAppt',[J.row,J.ts,iso,dur,st.getTime()]);if(J===j0){J.appt=r.start;J.dur=r.dur;renderAppt();qMsgAuto();if(J.est&&J.est.status!=='signed')estMake()}}
   catch(e){$('aInfo').textContent=errText(e)}b.disabled=false});
 $('aClear').addEventListener('click',async function(){var j0=J;try{await gs('saveAppt',[J.row,J.ts,'',jobMin(J),0]);if(J===j0){J.appt='';J.dur='';renderAppt();qMsgAuto()}}catch(e){$('aInfo').textContent=errText(e)}});
 /* ---------- schedule view ---------- */
@@ -939,7 +951,7 @@ async function qFlush(){
   clearTimeout(qT);if(!J||!qDirty)return;if(qBusy)return;
   qDirty=false;qBusy=true;var j0=J,keep=qKeep();
   try{var r=await gs('saveQuote',[j0.row,j0.ts,JSON.stringify({lines:keep})]);
-    if(r&&J===j0){Object.assign(J,r);QSAVED=true;$('jMsg').textContent='Quote saved. Total '+money(qTotal())+'.'}}
+    if(r&&J===j0){Object.assign(J,r);QSAVED=true;$('jMsg').textContent='Quote saved. Total '+money(qTotal())+'.';estMake()}}
   catch(e){if(J===j0)$('jMsg').textContent='Could not save the quote: '+errText(e)}
   qBusy=false;if(qDirty)qFlush()}
 document.addEventListener('visibilitychange',function(){if(document.hidden){qFlush();if(typeof pT!=='undefined'&&pT)payFlush()}});
@@ -966,7 +978,19 @@ function quoteText(){
   var tot=qTotal();
   return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Thanks for reaching out! Here is your quote'+(ymm(J)?' for the '+ymm(J):'')+':\n'+
    (linesText()||'(add your quote lines)')+'\nTotal: '+money(tot)+'. We come to you.\n'+sched+
-   'Every visit includes a free multi-point inspection, fluid top-off and tire fill-up. Payment is due when the work is finished. Digital payment is preferred, and cash is fine. Reply here with any questions.'}
+   'Every visit includes a free multi-point inspection, fluid top-off and tire fill-up. Payment is due when the work is finished. Digital payment is preferred, and cash is fine.'+(J.est&&J.est.url?'\nPlease review and sign your estimate here: '+J.est.url:'')+'\nReply here with any questions.'}
+/* ---------- Florida estimate (customer signs on their phone) ---------- */
+var estBusy=false;
+async function estMake(){if(!J||estBusy)return;var j0=J;if(!(qTotal()>0)){estDraw();return}estBusy=true;
+  try{var r=await gs('makeEstimate',[j0.row,j0.ts]);if(r){var keep=r.status==='signed'&&j0.est?j0.est:{};j0.est=Object.assign({},keep,r);if(r.status!=='signed'){delete j0.est.at;delete j0.est.choice;delete j0.est.name}}}
+  catch(e){if(J===j0)$('qEstS').textContent='Could not make the estimate link: '+errText(e)}
+  estBusy=false;if(J===j0){estDraw();qMsgAuto()}}
+function estDraw(){var e=J&&J.est,s=$('qEstS'),a=$('qEstL');$('qEst').classList.toggle('ok',!!(e&&e.status==='signed'));
+  if(!e||!e.url){a.hidden=true;s.textContent=qTotal()>0?'Estimate: making the signing link...':'Estimate: add prices to make the signing link.';return}
+  a.hidden=false;a.href=e.url;
+  if(e.status==='signed'){var c=e.choice==='A'?'asked for a written estimate':e.choice==='B'?'set a not-to-exceed limit':e.choice==='C'?'declined a written estimate':'';
+    s.textContent='\u2713 Estimate signed by '+(e.name||'the customer')+(e.at?' on '+new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+(c?' ('+c+')':'')+'.'}
+  else s.textContent=e.status==='changed'?'Quote changed after signing. The customer needs to sign again. The link in the quote text stays the same.':'Estimate link is in the quote text. Not signed yet.'}
 function qMsgAuto(){if(!$('qMsg').dataset.edited){$('qMsg').value=quoteText()}$('qSms').href=sms(J.phone,$('qMsg').value)}
 function qDraw(){
   Q.lines.forEach(function(l){var c=cleanN(l.n);if(c!==l.n&&c)l.n=c});
@@ -1013,7 +1037,7 @@ function renderQuote(){
   $('qSvc').style.whiteSpace='pre-line';$('qSvc').textContent=parseSvc(J.svc).map(function(l){return l.n}).join('\n')||'None listed';var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');
   $('qNotes').textContent=J.notes||'None';$('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
-  Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw()}
+  Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw();estDraw()}
 var STOP={and:1,change:1,replacement:1,replace:1,the:1,of:1,per:1,axle:1,includes:1,disposal:1,service:1};
 function toks(s){return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').split(/[^a-z0-9]+/).filter(function(w){return w&&!STOP[w]}).map(function(w){return w.length>3?w.replace(/s$/,''):w})}
 function priceFor(name){var t=toks(name),best=null,bs=0;
@@ -1024,7 +1048,7 @@ async function loadQuote(){
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
   try{var raw=await gs('getQuote',[J.ts]);if(J!==j0)return;
-    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines};QSAVED=true;qDraw()}}
+    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines};QSAVED=true;qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
     else{if(!Q.lines.length||Q.lines.some(function(l){return l.u}))Q={lines:parseSvc(J.svc)};
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var p=priceFor(l.n);if(p!==''){l.p=p;ch=true}}});qDraw();if(ch)qAuto()}}
   catch(e){}}
@@ -1055,7 +1079,7 @@ var SCRIPTS=[
  ['On my way',function(){return 'Hi '+first(J.name)+', it is Dane with Great Dane Auto Care. I am on my way and should be there in about [15] minutes.'}],
  ['Extra work needs approval',function(){return 'Hi '+first(J.name)+', it is Dane. While working on your '+(ymm(J)||'vehicle')+' I found [what I found]. The cost to fix it would be [amount]. Nothing extra gets done unless you say yes. Want me to take care of it today, or leave it for another visit?'}],
  ['Inspection report',function(){return 'Hi '+first(J.name)+', here is your vehicle\u2019s inspection report: '+(J.report||'[report link]')}],
- ['Bill',function(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care! Your total for this service is '+money(tot)+'.'+((payUrl()||CFG.square)?' You can pay securely here: '+(payUrl()||CFG.square):'')}],
+ ['Bill',function(){return billText()}],
  ['Thank you + review request',function(){return 'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care! If you were happy with the service, would you leave us a quick review?'+(CFG.review?' '+CFG.review:'')+' It helps a small local business a lot.'}],
  ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', it is Dane at Great Dane Auto Care. It has been a little while since we worked on your '+(ymm(J)||'vehicle')+'. If you are due for an oil change or a quick check, I am happy to come to you. No pressure, just reply here if you would like a time.'}]
 ];
@@ -1105,6 +1129,16 @@ $('pLink').addEventListener('click',async function(){
   try{var r=await gs('makePayLink',[J.row,J.ts,t,J.jobNo,J.name]);if(J===j0){J.pay=r;payLinks();$('pMsg').textContent='Pay link made for '+money(r.amt)+'.'}}
   catch(e){if(/not set up/i.test(errText(e)))PAYOFF=true;if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
+var aiT=null;
+function autoInv(){if(!J||TAB!=='p')return;var t=amt();if(!(t>0)||invUrl()||!(X&&X.odo)||J.invTried===t)return;
+  clearTimeout(aiT);aiT=setTimeout(function(){if(TAB!=='p'||invUrl()||amt()!==t)return;J.invTried=t;$('pInv').click()},2500)}
+$('pInv').addEventListener('click',async function(){
+  var t=amt();if(!(t>0)){$('pMsg').textContent='Enter the amount first.';return}
+  var b=this,j0=J;b.disabled=true;if(xT)await xFlush();$('pMsg').textContent='Making the invoice...';
+  try{var r=await gs('makeInvoice',[J.row,J.ts,{amt:t,odo:X.odo||'',tag:X.tag||'',paid:$('pPaid').checked,method:$('pMethod').selectedOptions[0].text.split(':')[0]}]);if(J===j0){J.inv=r;payLinks();$('pMsg').textContent='Invoice made for '+money(r.amt)+'.'}}
+  catch(e){if(J===j0)$('pMsg').textContent=errText(e)}
+  b.disabled=false});
+['pOdo','pTag'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;xAuto();invDraw();autoInv()})});
 function payBody(){return {done:$('pDone').checked,paid:$('pPaid').checked?$('pAmt').value:'',parts:$('pParts').value}}
 async function payFlush(){clearTimeout(pT);if(!pT)return;pT=null;var ok=await saveJob(payBody(),true);$('pMsg').textContent=ok?'Saved.':''}
 function payAuto(){clearTimeout(pT);$('pMsg').textContent='Saving...';pT=setTimeout(payFlush,1000)}
@@ -1157,7 +1191,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
   $('xYmm').textContent=ymm(J)||'Vehicle not listed';
   var v=String(J.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('xVin').textContent=v||'No VIN given';$('xCopy').hidden=v.length!==17;
   $('xOwn').textContent=/^\s*y/i.test(String(J.own||''))?'Customer is supplying their own parts.':'';
-  $('xMiles').value=X.miles||'';$('xWt').value=X.wt||'';$('xCap').value=X.cap||'';$('xNotes').value=X.notes||'';
+  $('pOdo').value=X.odo||'';$('pTag').value=X.tag||'';if(J)invDraw();$('xMiles').value=X.miles||'';$('xWt').value=X.wt||'';$('xCap').value=X.cap||'';$('xNotes').value=X.notes||'';
   var P=partLines();$('xOilWrap').hidden=!P.oil;
   var box=$('xRows');box.innerHTML='';
   if(!P.lines.length)box.appendChild(el('div','emp','No parts needed for these services. Add one if you need to.'));
