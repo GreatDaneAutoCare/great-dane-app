@@ -363,6 +363,17 @@ h2.sub{font:700 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase
 .twbox textarea{width:100%;min-height:140px}
 .twalt{display:block;text-align:center;margin-top:10px;font-size:.85rem;color:var(--muted)}
 @media(min-width:700px){.twsheet{align-items:center}.twbox{border-radius:16px}}
+.mmode{margin:2px 0 8px}
+textarea.mout.note{background:#FFF4BF;border-color:#E2B93B;color:#3A3000}
+textarea.mout.note::placeholder{color:#7A6A20}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) textarea.mout.note{background:#3B3310;border-color:#9C8222;color:#F6EBC2}:root:not([data-theme="light"]) textarea.mout.note::placeholder{color:#C9B86E}}
+:root[data-theme="dark"] textarea.mout.note{background:#3B3310;border-color:#9C8222;color:#F6EBC2}
+.bub.note{background:#FFF4BF;border:1px solid #E2B93B;color:#3A3000;font-style:normal}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bub.note{background:#3B3310;border-color:#9C8222;color:#F6EBC2}}
+:root[data-theme="dark"] .bub.note{background:#3B3310;border-color:#9C8222;color:#F6EBC2}
+.mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.mbar .mmode{margin:0}
+.mbar select{flex:1 1 180px;min-width:0;max-width:100%}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -400,8 +411,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 </div>
 <div id="vJob" hidden>
   <div class="jbar"><button type="button" id="bBack" class="ib" aria-label="Back to jobs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="jt"><b id="jbName"></b><small id="jbVeh"></small></div><a class="ib" id="aCall" aria-label="Call customer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a><a class="ib" id="aText" aria-label="Text customer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></a><a class="ib" id="aMap" target="_blank" rel="noopener" aria-label="Directions"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></a></div>
-  <div class="tabs"><button type="button" id="bq" class="on">Quote</button><button type="button" id="bx">Parts</button><button type="button" id="bi">Inspection</button><button type="button" id="bp">Pay</button><button type="button" id="bt">Texts</button><button type="button" id="bm">Messages</button></div>
-  <a class="addr" id="jAddr" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span><b id="jAddrT"></b><small>Tap for directions</small></span></a>
+  <div class="tabs"><button type="button" id="bq" class="on">Quote</button><button type="button" id="bx">Parts</button><button type="button" id="bi">Inspection</button><button type="button" id="bp">Pay</button><button type="button" id="bt" hidden>Texts</button><button type="button" id="bm">Messages</button></div>
   <div class="next" id="nextBox" hidden><div class="nx"><span class="nk">Next step</span><b id="nextT"></b><small id="nextS"></small></div><button type="button" class="pri" id="nextBtn"></button></div>
   <h1 id="jTitle" style="font:900 1.4rem/1.1 var(--display);margin:14px 0 4px"></h1>
   <p class="meta" id="jSub" style="color:var(--muted);margin:0 0 4px"></p>
@@ -482,7 +492,6 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <label for="pMethod">Paid by</label><select id="pMethod"><option value="online">Square pay link (online): 3.3% + 30¢</option><option value="card">Tap, dip or swipe: 2.6% + 15¢</option><option value="cash">Cash: no fee</option></select>
     <div class="qtot prof" style="font-weight:600"><span>Square fee</span><span id="pFee"></span></div>
     <div class="qtot prof"><span>Profit</span><b id="pProf"></b></div>
-    <label for="pNotes">Notes <small style="font-weight:400;color:var(--muted)">CS can't see</small></label><textarea id="pNotes" style="min-height:70px"></textarea>
     <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link</button><button type="button" id="pSave">Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
     <p class="hint" id="pLinkInfo"></p>
     <p class="hint" id="pHint">Paste your Square payment link and Google review link at the top of Code.gs to include them in these texts.</p>
@@ -520,15 +529,17 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
   <div id="tm" class="panel" hidden>
     <div class="mtop"><button type="button" id="mRefresh" class="btn sm">Check for replies</button></div>
     <div id="mThread" class="thread"></div>
-    <div id="mOutBox" hidden><label for="mOut">Text this customer</label><textarea id="mOut" style="min-height:70px" placeholder="Type a text. It goes from your business number."></textarea>
+    <div id="mOutBox" hidden>
+    <div class="mbar"><div class="seg mmode" role="group" aria-label="Message type"><button type="button" id="mModeT" class="on" aria-pressed="true">Text customer</button><button type="button" id="mModeN" aria-pressed="false">Private note</button></div>
+    <select id="mTpl" aria-label="Insert a ready-made text"><option value="">Ready-made texts...</option></select></div>
+    <textarea id="mOut" class="mout" style="min-height:70px" aria-label="Message" placeholder="Type a text. It goes from your business number."></textarea>
     <div class="acts"><button type="button" id="mSend" class="btn pri">Send text</button></div></div>
-    <label for="mIn">Add to this job's messages</label>
-    <textarea id="mIn" style="min-height:70px" placeholder="Paste what the customer said, or type a note"></textarea>
-    <div class="acts"><button type="button" id="mReply" class="btn pri">Add customer reply</button><button type="button" id="mNote" class="btn">Add note</button></div>
-    <label for="mFollow">Follow up on</label><input id="mFollow" type="date">
+    <div id="mOldBox"><label for="mIn">Paste a customer reply</label>
+    <textarea id="mIn" style="min-height:70px" placeholder="Paste what the customer texted you"></textarea>
+    <div class="acts"><button type="button" id="mReply" class="btn">Add customer reply</button><button type="button" id="mNote" class="btn" hidden>Add note</button></div></div>
     <p class="status" id="mMsg" role="status"></p>
-    <p class="hint" id="mHintOld">Every text you tap from this job is logged here. The app can only tell that you tapped it, not that you sent it. Customer replies are the ones you paste in.</p>
-    <p class="hint" id="mHintTw" hidden>Texts go from your business number. Customer replies land here on their own and you get an email. Notes stay private.</p>
+    <p class="hint" id="mHintOld">Send text opens your phone's Messages with the text filled in, and it's logged here. Paste customer replies below the thread. Tap Private note to write something only you see.</p>
+    <p class="hint" id="mHintTw" hidden>Texts go from your business number. Customer replies land here on their own and you get an email. Tap Private note to write something only you see.</p>
   </div>
 </div>
 <div id="vSched" hidden>
@@ -770,7 +781,7 @@ async function loadJobs(){
   catch(e){$('listMsg').textContent='Could not read the sheet: '+errText(e)}}
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
-  $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;$('pNotes').value=J.jnotes||'';payLinks();payProfit();payVis()}
+  $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
 function payUrl(){var t=amt();return J&&J.pay&&J.pay.url&&Math.abs(Number(J.pay.amt)-t)<0.005?J.pay.url:''}
 function payLinks(){
   var tot=amt();
@@ -790,7 +801,7 @@ async function openJob(j){
   $('jTitle').textContent=(j.jobNo?'#'+j.jobNo+'  ':'')+j.name;
   $('jbName').textContent=j.name;$('jbVeh').textContent=[ymm(j),j.jobNo?'#'+j.jobNo:''].filter(Boolean).join(' \u00b7 ');
   $('aCall').href='tel:+1'+last10(j.phone);$('aText').href='sms:+1'+last10(j.phone);
-  $('aMap').href=mapsUrl(j.loc);$('aMap').hidden=!j.loc;$('jAddr').href=mapsUrl(j.loc);$('jAddr').hidden=!j.loc;$('jAddrT').textContent=j.loc||'';
+  $('aMap').href=mapsUrl(j.loc);$('aMap').hidden=!j.loc;
   $('jSub').textContent=[ymm(j),j.phone].filter(Boolean).join(' - ');
   $('jNote').hidden=!j.notes;$('jNoteT').textContent=j.notes||'';
   $('qMsg').dataset.edited='';
@@ -827,8 +838,8 @@ $('nRem').addEventListener('click',function(){show('rem');renderRem()});
 function jobDate(j){var m=String(j.when||j.ts||'').match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null}
 function renderRem(){var box=$('remList');box.innerHTML='';var by={},now=new Date();
   JOBS.forEach(function(j){if(!j.done||!/oil/i.test(j.svc||''))return;var d=jobDate(j);if(!d)return;var k=last10(j.phone)||j.name;if(!by[k]||by[k].d<d)by[k]={j:j,d:d}});
-  var list=Object.keys(by).map(function(k){var x=by[k];x.due=new Date(x.d.getTime()+90*864e5);x.left=Math.round((x.due-now)/864e5);return x}).filter(function(x){return x.left<=14}).sort(function(a,b){return a.left-b.left});
-  if(!list.length){box.appendChild(el('p','emp','Nobody is due yet. Customers show up here about 3 months after their oil change.'));return}
+  var list=Object.keys(by).map(function(k){var x=by[k];x.due=new Date(x.d.getFullYear(),x.d.getMonth()+6,x.d.getDate());x.left=Math.round((x.due-now)/864e5);return x}).filter(function(x){return x.left<=14}).sort(function(a,b){return a.left-b.left});
+  if(!list.length){box.appendChild(el('p','emp','Nobody is due yet. Oil change customers show up here 2 weeks before they hit 6 months from their service date.'));return}
   list.forEach(function(x){var j=x.j,c=el('div','card rem');
     var l1=el('div','l1');l1.appendChild(el('span','cn',j.name));l1.appendChild(el('span','chip '+(x.left<=0?'st-bill':'st-quoted'),x.left<=0?'Due now':'Due in '+x.left+' days'));c.appendChild(l1);
     c.appendChild(el('small','cv',ymm(j)+'  \u00b7  last oil change '+x.d.toLocaleDateString()));
@@ -1090,10 +1101,10 @@ $('pLink').addEventListener('click',async function(){
   try{var r=await gs('makePayLink',[J.row,J.ts,t,J.jobNo,J.name]);if(J===j0){J.pay=r;payLinks();$('pMsg').textContent='Pay link made for '+money(r.amt)+'.'}}
   catch(e){if(/not set up/i.test(errText(e)))PAYOFF=true;if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
-function payBody(){return {done:$('pDone').checked,paid:$('pPaid').checked?$('pAmt').value:'',parts:$('pParts').value,jnotes:$('pNotes').value}}
+function payBody(){return {done:$('pDone').checked,paid:$('pPaid').checked?$('pAmt').value:'',parts:$('pParts').value}}
 async function payFlush(){clearTimeout(pT);if(!pT)return;pT=null;var ok=await saveJob(payBody(),true);$('pMsg').textContent=ok?'Saved.':''}
 function payAuto(){clearTimeout(pT);$('pMsg').textContent='Saving...';pT=setTimeout(payFlush,1000)}
-['pAmt','pNotes'].forEach(function(i){$(i).addEventListener('input',function(){if(i==='pAmt'){this.dataset.man='1';payLinks();payProfit()}payAuto()})});
+['pAmt'].forEach(function(i){$(i).addEventListener('input',function(){if(i==='pAmt'){this.dataset.man='1';payLinks();payProfit()}payAuto()})});
 $('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').checked=true;if(!$('pAmt').value)payFill();if($('pAmt').dataset.man!=='1')$('pAmt').dataset.man=''}payAuto()});
 $('pDone').addEventListener('change',payAuto);
 $('pAmt').addEventListener('input',payLinks);
@@ -1256,7 +1267,7 @@ function mDraw(){
     if(!tw){var x=el('button','', '\u00d7');x.type='button';x.setAttribute('aria-label','Delete this entry');
     x.addEventListener('click',function(){M.log.splice(i,1);mDraw();mAuto();payVis()});
     s.appendChild(x)}b.appendChild(s);box.appendChild(b)});
-  box.scrollTop=box.scrollHeight;$('mFollow').value=M.follow||''}
+  box.scrollTop=box.scrollHeight}
 function mAdd(k,x,s){x=String(x||'').trim();if(!x)return;var e={k:k,t:new Date().toISOString(),x:x};if(s)e.s=s;M.log.push(e);mDraw();mAuto();payVis()}
 function mAuto(){clearTimeout(mT);$('mMsg').textContent='Saving...';mT=setTimeout(mFlush,800)}
 async function mFlush(){clearTimeout(mT);mT=null;var j0=J;if(!M.loaded){mT=setTimeout(mFlush,800);return}
@@ -1270,7 +1281,6 @@ async function loadMsgs(){
     M.loaded=true;mDraw();payVis();if(early.length)mAuto()}catch(e){if(J===j0)$('mMsg').textContent=errText(e)}}
 $('mReply').addEventListener('click',function(){mAdd('in',$('mIn').value);$('mIn').value=''});
 $('mNote').addEventListener('click',function(){mAdd('note',$('mIn').value);$('mIn').value=''});
-$('mFollow').addEventListener('change',function(){M.follow=this.value;mAuto()});
 [['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['recSms','Recommendations'],['tSms','']].forEach(function(p){
   $(p[0]).addEventListener('click',function(){
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';
@@ -1283,10 +1293,22 @@ function twSet(o){if(o&&Array.isArray(o.log)){M.log=o.log;M.follow=M.follow||o.f
 async function twSend(text,tag){var j0=J;text=String(text||'').trim();if(!text)throw new Error('Type a message first.');
   if(mT){clearTimeout(mT);mT=null;await mFlush()}
   var o=await gs('sendText',[j0.row,j0.ts,text,tag||'']);if(J===j0)twSet(o);seenMark(j0.ts);return o}
-function twUi(){var on=twOn();$('mOutBox').hidden=!on;$('mHintTw').hidden=!on;$('mHintOld').hidden=on;
-  $('mIn').placeholder=on?'Type a private note (customers never see notes)':'Paste what the customer said, or type a note';$('mReply').hidden=on}
-$('mSend').addEventListener('click',async function(){var b=this,t=$('mOut').value;b.disabled=true;$('mMsg').textContent='Sending...';
-  try{await twSend(t,'');$('mOut').value='';$('mMsg').textContent='Sent.'}catch(e){$('mMsg').textContent=errText(e)}b.disabled=false});
+var MMODE='t',MTAG='';
+function twUi(){var on=twOn();$('mOutBox').hidden=false;$('mOldBox').hidden=on;$('mHintTw').hidden=!on;$('mHintOld').hidden=on;
+  var s=$('mTpl');if(s.options.length<2){SCRIPTS.forEach(function(x,i){var o=el('option','',x[0]);o.value=String(i);s.appendChild(o)})}s.value='';MTAG='';$('mOut').value='';mMode('t')}
+$('mTpl').addEventListener('change',function(){var i=this.value;if(i==='')return;var x=SCRIPTS[+i];$('mOut').value=x[1]();MTAG=x[0]==='Bill'?'Bill':/review/i.test(x[0])?'Review request':x[0]==='Quote'?'Quote':x[0];this.value='';mMode('t');$('mOut').focus()});
+$('mOut').addEventListener('input',function(){if(!this.value.trim())MTAG=''});
+function mMode(m){MMODE=m;var n=m==='n',o=$('mOut');o.classList.toggle('note',n);
+  $('mModeT').classList.toggle('on',!n);$('mModeN').classList.toggle('on',n);$('mModeT').setAttribute('aria-pressed',String(!n));$('mModeN').setAttribute('aria-pressed',String(n));
+  o.placeholder=n?'Private note. Only you see this.':(twOn()?'Type a text, or pick a ready-made one. It goes from your business number.':'Type a text, or pick a ready-made one.');$('mSend').textContent=n?'Add note':'Send text';$('mTpl').disabled=n}
+$('mModeT').addEventListener('click',function(){mMode('t');$('mOut').focus()});
+$('mModeN').addEventListener('click',function(){mMode('n');$('mOut').focus()});
+$('mSend').addEventListener('click',async function(){var b=this,t=$('mOut').value;
+  if(MMODE==='n'){if(!t.trim())return;mAdd('note',t);$('mOut').value='';$('mMsg').textContent='Note added.';return}
+  if(!t.trim()){$('mMsg').textContent='Type a message first.';return}
+  if(!twOn()){var a=document.createElement('a');a.href=sms(J.phone,t);a.target='_top';document.body.appendChild(a);a.click();a.remove();mAdd('sent',t,MTAG);$('mOut').value='';MTAG='';$('mMsg').textContent='Opened in Messages.';return}
+  b.disabled=true;$('mMsg').textContent='Sending...';
+  try{await twSend(t,MTAG);$('mOut').value='';MTAG='';$('mMsg').textContent='Sent.';if(typeof renderNext==='function')renderNext()}catch(e){$('mMsg').textContent=errText(e)}b.disabled=false});
 $('mRefresh').addEventListener('click',function(){mPull(true)});
 async function mPull(say){if(!J||!M.loaded||mT)return;var j0=J;if(say)$('mMsg').textContent='Checking...';
   try{var raw=await gs('getMsgs',[j0.ts]);if(J!==j0||mT)return;var o=raw?JSON.parse(raw)||{}:{};
@@ -1311,7 +1333,7 @@ $('twPhone').addEventListener('click',function(){mAdd('sent',$('twMsg').value,tw
   $(p[0]).addEventListener('click',function(e){if(!twOn())return;e.preventDefault();e.stopImmediatePropagation();
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(x){}
     twOpen(t,p[1],p[0])},true)});
-$('aText').addEventListener('click',function(e){if(!twOn())return;e.preventDefault();tab('m');setTimeout(function(){$('mOut').focus()},80)});
+$('aText').addEventListener('click',function(e){if(!twOn())return;e.preventDefault();tab('m');mMode('t');setTimeout(function(){$('mOut').focus()},80)});
 /* new-texts card on the job list */
 function seenGet(){try{return JSON.parse(localStorage.getItem('gd_seen')||'{}')||{}}catch(e){return {}}}
 function seenMark(k){if(!k)return;var o=seenGet();o[k]=new Date().toISOString();try{localStorage.setItem('gd_seen',JSON.stringify(o))}catch(e){}}
