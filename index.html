@@ -758,7 +758,7 @@ function stage(j){var paid=j.paid!==''&&j.paid!=null;
   return 'new'}
 var STAGES={new:['Needs quote','Price it and text the quote'],quoted:['Quoted','Get parts, then do the job'],bill:['Get paid','Text the bill'],finish:['Paid','Mark the work done'],done:['Done','All finished']};
 var STAGE_TABS=[['open','Open'],['new','Needs quote'],['quoted','Quoted'],['bill','Get paid'],['done','Done']];
-function tab(t){var chg=TAB!==t;TAB=t;if(chg&&!$('vJob').hidden&&window.scrollY>80)window.scrollTo(0,0);setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p')setTimeout(autoPayLink,0);if(t==='t'&&typeof tFill==='function'&&typeof J!=='undefined'&&J&&document.getElementById('tPick').options.length)tFill(false);if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','t','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
+function tab(t){var chg=TAB!==t;TAB=t;if(chg&&!$('vJob').hidden&&window.scrollY>80)window.scrollTo(0,0);setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p'){setTimeout(autoPayLink,0);setTimeout(paidCheckJob,0)}if(t==='t'&&typeof tFill==='function'&&typeof J!=='undefined'&&J&&document.getElementById('tPick').options.length)tFill(false);if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','t','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
 function renderList(){
   var q=$('search').value.trim().toLowerCase(),l=$('list');l.innerHTML='';
   var counts={};JOBS.forEach(function(j){var s=stage(j);counts[s]=(counts[s]||0)+1;if(s!=='done')counts.open=(counts.open||0)+1});
@@ -774,7 +774,7 @@ function renderList(){
     c.addEventListener('click',function(){openJob(j)});l.appendChild(c)})}
 async function loadJobs(){
   $('listMsg').textContent='Loading...';
-  try{JOBS=await gs('getJobs');$('listMsg').textContent='';renderList();loadInbox()}
+  try{JOBS=await gs('getJobs');$('listMsg').textContent='';renderList();loadInbox();paidCheck()}
   catch(e){$('listMsg').textContent='Could not read the sheet: '+errText(e)}}
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
@@ -1290,6 +1290,13 @@ $('mNote').addEventListener('click',function(){mAdd('note',$('mIn').value);$('mI
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';
     try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(e){}
     mAdd('sent',t||p[1],p[1])})});
+
+/* ---------- Square: notice paid links ---------- */
+var PAIDBUSY=false;
+async function paidCheck(){if(PAIDBUSY)return;PAIDBUSY=true;
+  try{var r=await gs('checkPaid',[]);if(r&&r.length){JOBS=await gs('getJobs');renderList();$('listMsg').textContent='Paid through Square: '+r.map(function(p){return p.name+' '+money(p.amt)}).join(', ')+'.'}}catch(e){}PAIDBUSY=false}
+async function paidCheckJob(){if(!J||!J.pay||(J.paid!==''&&J.paid!=null)||PAIDBUSY)return;var j0=J;PAIDBUSY=true;
+  try{var r=await gs('checkPaid',[j0.ts]);if(r&&r.length&&J===j0){var all=await gs('getJobs');JOBS=all;var nj=all.filter(function(x){return x.ts===j0.ts})[0];if(nj&&J===j0){Object.assign(J,nj);renderPay();renderNext();$('pMsg').textContent='Paid through Square: '+money(r[0].amt)+' (tip included).'}}}catch(e){}PAIDBUSY=false}
 
 /* ---------- texting through Twilio ---------- */
 function twOn(){return !!CFG.tw}
