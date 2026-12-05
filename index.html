@@ -344,6 +344,9 @@ h2.sub{font:700 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase
 .addr[hidden]{display:none!important}
 .sdir{display:block;text-align:center;margin:-4px 0 12px;font-size:.88rem}
 
+.prrow{grid-template-columns:1fr 96px 120px 44px}
+@media(max-width:560px){.prrow{grid-template-columns:96px 1fr 44px!important}.prrow input[type=text],.prrow input:not([type]){grid-column:1/-1}.prrow select{grid-column:auto!important}}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -715,7 +718,7 @@ function stage(j){var paid=j.paid!==''&&j.paid!=null;
   return 'new'}
 var STAGES={new:['Needs quote','Price it and text the quote'],quoted:['Quoted','Get parts, then do the job'],bill:['Get paid','Text the bill'],finish:['Paid','Mark the work done'],done:['Done','All finished']};
 var STAGE_TABS=[['open','Open'],['new','Needs quote'],['quoted','Quoted'],['bill','Get paid'],['done','Done']];
-function tab(t){TAB=t;setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p')setTimeout(autoPayLink,0);if(t==='t'&&typeof tFill==='function'&&typeof J!=='undefined'&&J&&document.getElementById('tPick').options.length)tFill(false);if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','t','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
+function tab(t){var chg=TAB!==t;TAB=t;if(chg&&!$('vJob').hidden&&window.scrollY>80)window.scrollTo(0,0);setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p')setTimeout(autoPayLink,0);if(t==='t'&&typeof tFill==='function'&&typeof J!=='undefined'&&J&&document.getElementById('tPick').options.length)tFill(false);if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','t','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
 function renderList(){
   var q=$('search').value.trim().toLowerCase(),l=$('list');l.innerHTML='';
   var counts={};JOBS.forEach(function(j){var s=stage(j);counts[s]=(counts[s]||0)+1;if(s!=='done')counts.open=(counts.open||0)+1});
@@ -948,10 +951,10 @@ var FEES={online:{p:3.3,f:0.30,n:'Square fee (pay link)'},card:{p:2.6,f:0.15,n:'
 function payMethod(){return (typeof X==='object'&&X&&FEES[X.pm])?X.pm:'online'}
 function feeFor(a,m){a=Number(a)||0;var r=FEES[m]||FEES.online;return a>0&&(r.p||r.f)?Math.round((a*r.p/100+r.f)*100)/100:0}
 function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(t,m);$('qFeeL').textContent=FEES[m].n;$('qSqFee').textContent=t>0?(fe?'-'+money(fe):'$0'):'';
-  $('qProf').textContent=c===''?'No parts cost yet':money(t-num(c)-fe)||'$0';$('qProf').classList.toggle('mute',c==='');payProfit()}
+  $('qProf').textContent=t>0?(money(t-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':''):'';$('qProf').classList.toggle('mute',c==='');payProfit()}
 function payProfit(){var a=$('pAmt').value,c=$('pParts').value,m=payMethod(),fe=feeFor(a,m);if($('pMethod').value!==m)$('pMethod').value=m;
   $('pFee').textContent=a===''?'':(fe?'-'+money(fe):'$0');
-  $('pProf').textContent=a===''?'':(c===''?'No parts cost yet':money(num(a)-num(c)-fe)||'$0');$('pProf').classList.toggle('mute',c===''||a==='')}
+  $('pProf').textContent=a===''?'':(money(num(a)-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':'');$('pProf').classList.toggle('mute',c===''||a==='')}
 $('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit()});
 function billSent(){return M.log.some(function(e){return e.s==='Bill'})}
 function payVis(){$('pRev').hidden=!billSent()}
