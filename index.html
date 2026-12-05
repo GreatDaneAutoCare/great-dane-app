@@ -818,13 +818,17 @@ function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=fa
     done:['Ask for a review','Happy customers bring the next ones.','Text review request']};
   var m=map[s],here={new:'q',quoted:'x',bill:'p',finish:'p',done:'p'}[s]===TAB,lab=m[2];
   if(here)lab={new:'Text the quote',quoted:'Start inspection',bill:'Text the bill',finish:'Mark done',done:'Text review request'}[s];
-  $('nextT').textContent=m[0];$('nextS').textContent=m[1];$('nextBtn').textContent=lab}
+  var hide=false;
+  if(s==='done'){var rw=reviewSent();if(rw){m=['All finished. Review sent '+rw.split(',')[0]+'.','Review request sent '+rw+'.'];hide=true}}
+  if(s==='bill'){var bw=billWhen();if(bw){m=['Bill sent '+bw.split(',')[0]+'. Waiting on payment.','Bill sent '+bw+'. Check Paid on the Pay tab when the money comes in.'];lab=TAB==='p'?'Text the bill again':'Open pay'}}
+  $('nextT').textContent=m[0];$('nextS').textContent=m[1];$('nextBtn').textContent=lab;$('nextBtn').hidden=hide}
 $('nextBtn').addEventListener('click',function(){var s=stage(J);
-  if(s==='new'){if(TAB==='q'){$('qSms').click();location.href=$('qSms').href}else{tab('q');$('qLines').scrollIntoView({behavior:'smooth',block:'start'})}}
+  if(s==='new'){if(TAB==='q'){nextSend('qSms')}else{tab('q');$('qLines').scrollIntoView({behavior:'smooth',block:'start'})}}
   else if(s==='quoted'){if(TAB==='x')tab('i');else tab('x')}
-  else if(s==='bill'){if(TAB==='p'){$('pBill').click();location.href=$('pBill').href}else tab('p')}
+  else if(s==='bill'){if(TAB==='p'){nextSend('pBill')}else tab('p')}
   else if(s==='finish'){tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}
-  else {tab('p');if(!$('pRev').hidden)$('pRev').click();else location.href=$('pRev').href}});
+  else {tab('p');nextSend('pRev')}});
+function nextSend(id){var a=$(id);if(twOn()){a.click();return}var h=a.getAttribute('href');a.click();if(h)location.href=h}
 async function saveJob(f,silent){
   if(!silent)$('jMsg').textContent='';
   var j0=J;
@@ -1000,7 +1004,10 @@ function payProfit(){var a=$('pAmt').value,c=$('pParts').value,m=payMethod(),fe=
   $('pProf').textContent=a===''?'':(money(num(a)-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':'');$('pProf').classList.toggle('mute',c===''||a==='')}
 $('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit()});
 function billSent(){return M.log.some(function(e){return e.s==='Bill'})}
-function payVis(){$('pRev').hidden=!billSent()}
+function sentWhen(f){var e=M.log.filter(function(x){return x.k==='sent'&&f(x)}).pop();return e?mFmt(e.t):''}
+function reviewSent(){return sentWhen(function(e){return e.s==='Review request'||(CFG.review&&String(e.x).indexOf(CFG.review)>=0)})}
+function billWhen(){return sentWhen(function(e){return e.s==='Bill'||/your total for this service/i.test(String(e.x))})}
+function payVis(){$('pRev').hidden=!billSent();if(typeof renderNext==='function')renderNext()}
 function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=qTotal();if(t>0){p.value=String(Math.round(t*100)/100)}payLinks();payProfit();if($('pPaid').checked&&typeof payAuto==='function'&&p.dataset.sync)payAuto();p.dataset.sync='1'}
 function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
