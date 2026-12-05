@@ -1,5 +1,5 @@
-// Great Dane app service worker. Version: 202612050726
-var CACHE = 'gd-202612050726';
+// Great Dane app service worker. Version: 202612051520
+var CACHE = 'gd-202612051520';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
@@ -12,6 +12,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.hostname.indexOf('google.com') >= 0 && u.pathname.indexOf('/macros/') === 0) return; // API calls always go to the network
+  if (r.mode === 'navigate' && !/\/(index\.html)?$/.test(u.pathname)) return; // other pages (the customer estimate) are not the app
   if (r.mode === 'navigate') { // the app page: newest when online, cached when offline
     e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (res) { if (!res.ok) throw new Error('bad'); var cp = res.clone(); caches.open(CACHE).then(function (c) { c.put('index.html', cp); }); return res; })
       .catch(function () { return caches.match('index.html'); }));
