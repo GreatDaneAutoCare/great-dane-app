@@ -27,8 +27,8 @@ td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td.r{text-align:right;white-space:nowrap;padding-left:12px}
 tr.tot td{border:0;font-weight:700;font-size:18px;padding-top:12px}
 tr.sub td{color:var(--muted);font-size:13px}
-ul.terms{margin:0;padding-left:18px}ul.terms li{margin:4px 0}
-.notice{border:2px solid var(--fg);border-radius:6px;padding:14px;margin-top:8px;text-transform:uppercase;font-weight:600;font-size:14px;letter-spacing:.01em}
+p.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.notice{border:2px solid var(--fg);border-radius:6px;padding:14px;margin-top:8px;text-transform:uppercase;font-weight:600;font-size:16px;letter-spacing:.01em}
 .notice p{margin:0 0 10px}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
 .opt input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
@@ -84,30 +84,22 @@ function draw(){
   if(signed)h+='<div class="ok"><b>Signed. Thank you!</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+' · Payment: '+esc(sg.pay||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
   h+='<div class="m">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
   h+='<div class="card grid" style="margin-top:8px"><div><div class="k">Customer</div>'+esc(j.name)+'<br>'+esc(j.phone)+(j.loc?'<br>'+esc(j.loc):'')+'</div>'+
-     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.tag?'<br><span class="m">Tag '+esc(v.tag)+'</span>':'')+'</div></div>';
+     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.odo?'<br><span class="m">Odometer '+esc(v.odo)+'</span>':'')+(v.tag?'<br><span class="m">Tag '+esc(v.tag)+'</span>':'')+'</div></div>';
   h+='<h2>Work requested</h2><table>';
   (E.lines||[]).forEach(function(l){h+='<tr><td>'+esc(l.n)+(l.q>1?' <span class="m">× '+l.q+'</span>':'')+'</td><td class="r">'+money(l.a)+'</td></tr>'});
   if(E.fee)h+='<tr class="sub"><td>Florida lead-acid battery fee ($1.50 per battery)</td><td class="r">'+money(E.fee)+'</td></tr>';
   h+='<tr class="sub"><td>Sales tax</td><td class="r">'+(E.taxIncluded?'Included':money(E.tax))+'</td></tr>';
   h+='<tr class="sub"><td>Charge for this estimate</td><td class="r">'+esc(E.estCharge||'Free')+'</td></tr>';
   h+='<tr class="tot"><td>Estimated total</td><td class="r">'+money(E.total)+'</td></tr></table>';
-  h+='<h2>Details</h2><div class="card"><ul class="terms">'+
-     '<li><b>Pricing:</b> '+esc(E.rate||'Flat rate per service')+'.</li>'+
-     '<li><b>Proposed completion:</b> '+esc(prettyDate(E.when)||'To be scheduled')+'. Work is done at your location.</li>'+
-     '<li><b>Parts:</b> New parts unless we tell you otherwise in writing.</li>'+
-     '<li><b>Changes:</b> If the job will cost more than this estimate, we will ask you first and get your OK before doing more work.</li>'+
-     '<li><b>Storage:</b> None. We come to you, so there are no storage charges.</li>'+
-     '<li><b>Guarantee:</b> '+esc(E.guarantee||'No guarantee')+'.</li>'+
-     '<li><b>Payment:</b> Due when the work is finished.</li></ul></div>';
+  h+='<p class="terms">Flat rate · '+esc(E.guarantee||'No guarantee')+' · No storage charges · Proposed completion: '+esc(prettyDate(E.when)||'to be scheduled')+'</p>';
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
 }
 function form(){
   var over=E.total>150,h='<h2>Your choices</h2>';
-  h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option>Card or pay link</option><option>Cash</option><option>Other</option></select>';
+  h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option value="Card or pay link">Card</option><option value="Cash">Cash</option></select>';
   h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option><option>Save them for my inspection</option></select>';
-  h+='<label class="f" for="fOdo">Current mileage (optional)</label><input id="fOdo" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 84500">';
   if(over){h+='<h2>Florida estimate notice</h2><div class="notice" role="group" aria-label="Florida written estimate notice">'+
     '<p>Please read carefully, check one of the statements below, and sign:</p>'+
     '<p>I understand that, under state law, I am entitled to a written estimate if my final bill will exceed $150.</p>'+
@@ -141,7 +133,7 @@ function submit(){
   if(!inked){err.textContent='Please sign in the box with your finger.';return}
   if(!$('fAgree').checked){err.textContent='Please check the box to approve and sign electronically.';return}
   var b=$('go');b.disabled=true;b.textContent='Saving your signature...';
-  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,odo:$('fOdo').value,agree:true,sig:sigPng()}])
+  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,agree:true,sig:sigPng()}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
     .catch(function(e){err.textContent=e.message;b.disabled=false;b.textContent='Sign and approve'})}
 if(TOKEN.length<20){$('app').innerHTML='<div class="load">This estimate link is not complete. Please use the full link from your text message.</div>'}
