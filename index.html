@@ -1417,16 +1417,16 @@ function lineAuto(k){
 function sumDraw(){
   var box=$('xSum');box.innerHTML='';XS={};var P=partLines();XL=[];
   P.lines.forEach(function(l){XL.push({k:l.k,n:(l.n||'Part')+(l.rec&&!l.ok?' (recommendation)':''),skip:!!(l.rec&&!l.ok)})});
-  var det=document.createElement('details');det.className='pd';var dsm=document.createElement('summary');dsm.textContent='Line items (with tax)';det.appendChild(dsm);
+  var det=document.createElement('details');det.className='pd';var dsm=document.createElement('summary');dsm.textContent='Line items + sales tax';XS._dsm=dsm;det.appendChild(dsm);
   XL.forEach(function(l){var r=el('div','sumr');r.appendChild(el('span','',l.n));var tw=el('em','','');r.appendChild(tw);det.appendChild(r);XS['_w'+l.k]=tw});
-  var tx=el('div','sumx');tx.appendChild(el('span','','Sales tax %'));var ti=document.createElement('select'),tv=String(X.tax!=null&&X.tax!==''?X.tax:taxPct()).replace(/[^0-9.]/g,''),opts=[['7','7% Brevard'],['6','6% state only'],['0','0% no tax']];if(!opts.some(function(o){return o[0]===tv}))opts.unshift([tv,tv+'%']);opts.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];if(o[0]===tv)op.selected=true;ti.appendChild(op)});ti.setAttribute('aria-label','Sales tax percent');ti.addEventListener('change',function(){X.tax=ti.value;xAuto()});tx.appendChild(ti);box.appendChild(tx);XS._ti=ti;
+  var tx=el('div','sumx');tx.appendChild(el('span','','Sales tax %'));var ti=document.createElement('select'),tv=String(X.tax!=null&&X.tax!==''?X.tax:taxPct()).replace(/[^0-9.]/g,''),opts=[['7','7% Brevard'],['6','6% state only'],['0','0% no tax']];if(!opts.some(function(o){return o[0]===tv}))opts.unshift([tv,tv+'%']);opts.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];if(o[0]===tv)op.selected=true;ti.appendChild(op)});ti.setAttribute('aria-label','Sales tax percent');ti.addEventListener('change',function(){X.tax=ti.value;xAuto()});tx.appendChild(ti);det.insertBefore(tx,dsm.nextSibling);XS._ti=ti;
   var t=el('div','sumt');t.appendChild(el('span','','Total with tax'));var tv=el('b','','$0');t.appendChild(tv);box.appendChild(t);XS._t=tv;box.appendChild(det);sumUpdate()}
 function taxPct(){var v=Number(CFG.tax);return isNaN(v)||CFG.tax===''||CFG.tax==null?7:v}
 function curTax(){var v=pNum(XS._ti?XS._ti.value:X.tax);return v===null?taxPct():v}
 function sumUpdate(){
   if(!XS._t)return;var total=0,rate=curTax()/100;
   XL.forEach(function(l){var eff=lineAuto(l.k),w=eff!==null?Math.round(eff*(1+rate)*100)/100:null;var e=XS['_w'+l.k];if(e)e.textContent=w!==null?money(w)+(l.skip?' (not in total)':''):'';if(w!==null&&!l.skip)total+=w});
-  total=Math.round(total*100)/100;XS._t.textContent=money(total)||'$0';
+  total=Math.round(total*100)/100;XS._t.textContent=money(total)||'$0';if(XS._dsm)XS._dsm.textContent='Line items + sales tax ('+curTax()+'%)';
   if(total>0||X.pushed){X.pushed=total>0;var s=total>0?String(total):'';
     if($('pParts').value!==s){$('pParts').value=s;$('qCost').value=s;profit();payAuto()}}
   if(XREADY){qRepriceSave();recRepriceSave()}}
