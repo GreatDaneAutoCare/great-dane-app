@@ -404,6 +404,7 @@ textarea.mout.note::placeholder{color:#7A6A20}
 .qaddr .btn,#qAddrG .btn{padding:6px 12px;font-size:.85rem;flex:0 0 auto;min-height:0}
 #bTheme .sun{display:none}:root[data-theme="dark"] #bTheme .sun{display:inline}:root[data-theme="dark"] #bTheme .moon{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #bTheme .sun{display:inline}:root:not([data-theme="light"]) #bTheme .moon{display:none}}
+.sar{margin-top:6px}.sar input{padding:9px}.sta{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -889,7 +890,7 @@ function renderPay(){
 function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care. Your total is '+money(tot)+'.'+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
 function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
 /* The invoice is a PDF, so it is remade whenever anything on it changes: amount, quote lines, parts, odometer, plate, pay link, paid or how they paid. */
-function invKey(){var s=[amt(),X.odo||'',X.tag||'',payUrl(),$('pPaid').checked?1:0,$('pMethod').value,JSON.stringify((Q.lines||[]).map(function(l){return [l.n,l.p,l.q||'']})),JSON.stringify(xSnapshot()),JSON.stringify(J.rest&&J.rest.approved||null)].join('|'),h=5381;
+function invKey(){var s=[amt(),X.odo||'',X.tag||'',payUrl(),$('pPaid').checked?1:0,$('pMethod').value,JSON.stringify((Q.lines||[]).map(function(l){return [l.n,l.p,l.q||'']})),JSON.stringify(xSnapshot(),function(k,v){return k==='sa'?undefined:v}),JSON.stringify(J.rest&&J.rest.approved||null)].join('|'),h=5381;
   for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
 function invUrl(){if(!J||!J.inv||!J.inv.url)return '';if(!(XREADY&&QREADY))return Math.abs(Number(J.inv.amt)-amt())<0.005?J.inv.url:'';return J.inv.key===invKey()?J.inv.url:''}
 function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pInv').hidden=!!u;if(u)a.href=u;
@@ -1030,8 +1031,9 @@ async function renderPickup(appts){var box=$('sParts'),note=$('sPartsNote');box.
     list.forEach(function(it,i){if(/^\s*$/.test(it.n||''))return;var st=(it.st||'').trim()||'Store not picked yet';(groups[st]=groups[st]||[]).push({j:j,it:it,key:'gd_got_'+j.ts+'_'+i})})});
   note.textContent=missing.length?'No parts list yet for '+missing.map(function(j){return j.name}).join(', ')+'. Open their Parts tab once and it shows here.':'Grouped by store. Tick items off as you grab them.';
   Object.keys(groups).sort(function(a,b){return a==='Store not picked yet'?1:b==='Store not picked yet'?-1:a.localeCompare(b)}).forEach(function(st){
-    var g=el('div','panel store');var h=el('div','sth');h.appendChild(el('b','',st));
-    if(st!=='Store not picked yet'){var a=el('a','btn','Directions');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(st+(/auto|parts|walmart|napa/i.test(st)?'':' auto parts')+' near me');a.target='_blank';a.rel='noopener';h.appendChild(a)}
+    var g=el('div','panel store');var h=el('div','sth');var sa=(groups[st].filter(function(p){return p.it.sa})[0]||{it:{}}).it.sa||storeAddr(st);
+    var hn=el('div','');hn.appendChild(el('b','',st));if(sa)hn.appendChild(el('small','sta',sa));h.appendChild(hn);
+    if(st!=='Store not picked yet'){var a=el('a','btn','Directions');a.href=sa?mapsUrl(sa):'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(st+(/auto|parts|walmart|napa/i.test(st)?'':' auto parts')+' near me');a.target='_blank';a.rel='noopener';h.appendChild(a)}
     g.appendChild(h);var tot=0;
     groups[st].forEach(function(p){var row=el('label','got');var cb=document.createElement('input');cb.type='checkbox';try{cb.checked=localStorage.getItem(p.key)==='1'}catch(e){}
       cb.addEventListener('change',function(){try{localStorage.setItem(p.key,cb.checked?'1':'0')}catch(e){}row.classList.toggle('on',cb.checked)});row.classList.toggle('on',cb.checked);
@@ -1350,13 +1352,23 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
       if(s){a.href=s[1]+(s[0]==='RockAuto'?'':encodeURIComponent(q));a.textContent='Find at '+s[0]}
       else{a.href='https://www.google.com/search?q='+encodeURIComponent(q+(t?' '+sel.value.trim():''));a.textContent='Search for this part'}
       sm.textContent=(d.pn&&d.pn.trim()?'Part: '+d.pn.trim()+' - ':'')+'Part number (optional)'}
-    sel.addEventListener('input',function(){d.st=sel.value;find();xAuto()});find();
-    var dg=el('div','prg2');dg.appendChild(pn);dt.appendChild(dg);g.appendChild(sel);if(pr)g.appendChild(pr);else sel.style.gridColumn='1/-1';r.appendChild(g);
+    var ai=document.createElement('input');ai.type='text';ai.placeholder='Store address (optional)';ai.autocomplete='off';ai.value=d.sa||'';ai.setAttribute('aria-label',(p.n||'Part')+' store address');
+    var ad=el('a','btn','Directions');ad.target='_blank';ad.rel='noopener';
+    function adUpd(){var v=(d.sa||'').trim();ad.hidden=!v;if(v)ad.href=mapsUrl(v)}
+    ai.addEventListener('input',function(){d.sa=ai.value;delete d.saAuto;storeMem(d.st,d.sa);adUpd();xAuto()});
+    sel.addEventListener('input',function(){d.st=sel.value;find();var m=storeAddr(d.st,d);if(m&&(!(d.sa||'').trim()||d.saAuto)){d.sa=m;d.saAuto=1;ai.value=m}else if(d.saAuto&&!m){d.sa='';ai.value='';delete d.saAuto}adUpd();xAuto()});find();adUpd();
+    var dg=el('div','prg2');dg.appendChild(pn);dt.appendChild(dg);g.appendChild(sel);if(pr)g.appendChild(pr);else sel.style.gridColumn='1/-1';r.appendChild(g);var ar=el('div','qaddr sar');ar.appendChild(ai);ar.appendChild(ad);r.appendChild(ar);
     if(p.oil){var og=el('div','prg oilp');[['p5','5 qt jug $'],['p1','1 qt bottle $']].forEach(function(o){var lb=document.createElement('label');lb.appendChild(el('small','',o[1].replace(' $','')));lb.appendChild(inp(o[1],o[0],'decimal'));og.appendChild(lb)});r.appendChild(og);var q=el('p','hint','');q.id='xOilQ';r.appendChild(q)}var fr=el('div','acts');fr.appendChild(a);r.appendChild(fr);r.appendChild(dt);box.appendChild(r)});
   sumDraw();recDraw();xLinks();oilUpd()}
+/* store addresses: remembered per store name on this device, and shared between parts on the same job */
+function storeKey(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function storeMem(n,a){var k=storeKey(n);a=String(a||'').trim();if(!k)return;try{var m=JSON.parse(localStorage.getItem('gdStoreAddr')||'{}');if(a)m[k]=a;else delete m[k];localStorage.setItem('gdStoreAddr',JSON.stringify(m))}catch(e){}}
+function storeAddr(n,self){var k=storeKey(n);if(!k)return '';var pp=(X&&X.pp)||{};
+  for(var q in pp){var o=pp[q];if(o&&o!==self&&storeKey(o.st)===k&&(o.sa||'').trim()&&!o.saAuto)return o.sa.trim()}
+  try{return JSON.parse(localStorage.getItem('gdStoreAddr')||'{}')[k]||''}catch(e){return ''}}
 function xAuto(){oilUpd();sumUpdate();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
 function xSnapshot(){try{var pl=partLines(),out=[];
-  pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null,o={n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''};if(l.rec)o.rec=1;out.push(o)});
+  pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null,o={n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''};if((d.sa||'').trim())o.sa=d.sa.trim();if(l.rec)o.rec=1;out.push(o)});
   return out}catch(e){return X.list||[]}}
 async function xFlush(){clearTimeout(xT);xT=null;X.list=xSnapshot();var j0=J,body=JSON.stringify(X),rec=JSON.stringify(X.rec||[]);
   try{await gs('saveParts',[j0.ts,body]);if(X.rec&&X.rec.length||X.recSaved){X.recSaved=!!(X.rec&&X.rec.length);await gs('saveReceipts',[j0.ts,j0.jobNo,j0.name,rec])}if(J===j0)$('xMsg').textContent='Saved.'}catch(e){$('xMsg').textContent=errText(e)}}
