@@ -1,5 +1,5 @@
-// Great Dane app service worker. Version: 202612071424
-var CACHE = 'gd-202612071424';
+// Great Dane app service worker. Version: 202612071520
+var CACHE = 'gd-202612071520';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
