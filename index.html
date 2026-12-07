@@ -888,9 +888,12 @@ function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
 function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care. Your total is '+money(tot)+'.'+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
 function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
-function invUrl(){var t=amt();return J&&J.inv&&J.inv.url&&Math.abs(Number(J.inv.amt)-t)<0.005?J.inv.url:''}
+/* The invoice is a PDF, so it is remade whenever anything on it changes: amount, quote lines, parts, odometer, plate, pay link, paid or how they paid. */
+function invKey(){var s=[amt(),X.odo||'',X.tag||'',payUrl(),$('pPaid').checked?1:0,$('pMethod').value,JSON.stringify((Q.lines||[]).map(function(l){return [l.n,l.p,l.q||'']})),JSON.stringify(xSnapshot()),JSON.stringify(J.rest&&J.rest.approved||null)].join('|'),h=5381;
+  for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function invUrl(){if(!J||!J.inv||!J.inv.url)return '';if(!(XREADY&&QREADY))return Math.abs(Number(J.inv.amt)-amt())<0.005?J.inv.url:'';return J.inv.key===invKey()?J.inv.url:''}
 function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pInv').hidden=!!u;if(u)a.href=u;
-  i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'The amount changed since the invoice was made. Tap Make invoice again.':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
+  i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'Something on the invoice changed. Updating it...':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
 function payUrl(){var t=amt();return J&&J.pay&&J.pay.url&&Math.abs(Number(J.pay.amt)-t)<0.005?J.pay.url:''}
 function payLinks(){
   var inf=$('pLinkInfo');
@@ -1043,7 +1046,7 @@ $('sToday').addEventListener('click',function(){SDAY=new Date();renderSched()});
 $('sPick').addEventListener('change',function(){if(this.value){var p=this.value.split('-');SDAY=new Date(+p[0],+p[1]-1,+p[2]);renderSched()}});
 
 /* ---------- quote builder ---------- */
-var PRICES=[],Q={lines:[]},QSAVED=false,qT=null,qBusy=false,qDirty=false;
+var PRICES=[],Q={lines:[]},QSAVED=false,QREADY=false,qT=null,qBusy=false,qDirty=false;
 function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(l.h>0){o.h=Number(l.h);o.pc=Number(l.pc)||0}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
 /* ---------- labor pricing: price = labor hours x rate + parts cost (with tax). The customer only sees the line price. ---------- */
 function laborRate(){var r=Number(CFG.rate);return r>0?r:110}
@@ -1155,7 +1158,7 @@ function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(qCus
 function payProfit(){var a=$('pAmt').value,c=$('pParts').value,m=payMethod(),fe=feeFor(a,m);if($('pMethod').value!==m)$('pMethod').value=m;
   $('pFee').textContent=a===''?'':(fe?'-'+money(fe):'$0');
   $('pProf').textContent=a===''?'':(money(num(a)-taxIn(a)-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':'');$('pProf').classList.toggle('mute',c===''||a==='')}
-$('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit()});
+$('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit();invDraw();autoInv()});
 function billSent(){return M.log.some(function(e){return e.s==='Bill'})}
 function sentWhen(f){var e=M.log.filter(function(x){return x.k==='sent'&&f(x)}).pop();return e?mFmt(e.t):''}
 function reviewSent(){return sentWhen(function(e){return e.s==='Review request'||(CFG.review&&String(e.x).indexOf(CFG.review)>=0)})}
@@ -1181,7 +1184,7 @@ function renderQuote(){
   var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');addrDraw();
   $('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
-  Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw();estDraw()}
+  Q={lines:parseSvc(J.svc)};QSAVED=false;QREADY=false;qPickFill();qDraw();estDraw()}
 var STOP={and:1,change:1,replacement:1,replace:1,the:1,of:1,per:1,axle:1,includes:1,disposal:1,service:1};
 function toks(s){return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').split(/[^a-z0-9]+/).filter(function(w){return w&&!STOP[w]}).map(function(w){return w.length>3?w.replace(/s$/,''):w})}
 function priceFor(name){var t=toks(name),best=null,bs=0;
@@ -1195,7 +1198,8 @@ async function loadQuote(){
     if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines};QSAVED=true;if(qReprice())qAuto();qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
     else{if(!Q.lines.length||Q.lines.some(function(l){return l.u}))Q={lines:parseSvc(J.svc)};
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var it=priceFor(l.n);if(it){if(it.h>0){l.h=Number(it.h);l.p=r2(l.h*laborRate())}else l.p=Number(it.p);ch=true}}});qReprice();qDraw();if(ch)qAuto()}}
-  catch(e){}}
+  catch(e){}
+  if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
 $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')return;var p=PRICES[+v];
   Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';qReprice();qDraw();qAuto()});
 $('qPart').addEventListener('click',function(){Q.lines.push({n:'Parts: ',p:'',f:false});qDraw()});
@@ -1261,12 +1265,12 @@ $('pLink').addEventListener('click',async function(){
   catch(e){if(/not set up/i.test(errText(e)))PAYOFF=true;if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
 var aiT=null;
-function autoInv(){if(!J||TAB!=='p')return;var t=amt();if(!(t>0)||invUrl()||!(X&&X.odo)||J.invTried===t)return;if(!payUrl()&&!PAYOFF)return;
-  clearTimeout(aiT);aiT=setTimeout(function(){if(TAB!=='p'||invUrl()||amt()!==t)return;J.invTried=t;$('pInv').click()},2500)}
+function autoInv(){if(!J||TAB!=='p'||!XREADY||!QREADY)return;var t=amt(),k=invKey();if(!(t>0)||invUrl()||!X.odo||J.invTried===k)return;if(!payUrl()&&!PAYOFF&&!$('pPaid').checked)return;
+  clearTimeout(aiT);aiT=setTimeout(function(){if(TAB!=='p'||invUrl()||invKey()!==k)return;J.invTried=k;$('pInv').click()},2500)}
 $('pInv').addEventListener('click',async function(){
   var t=amt();if(!(t>0)){$('pMsg').textContent='Enter the amount first.';return}
-  var b=this,j0=J;b.disabled=true;if(xT)await xFlush();$('pMsg').textContent='Making the invoice...';
-  try{var r=await gs('makeInvoice',[J.row,J.ts,{amt:t,odo:X.odo||'',tag:X.tag||'',pay:payUrl()||'',paid:$('pPaid').checked,method:$('pMethod').selectedOptions[0].text.split(':')[0]}]);if(J===j0){J.inv=r;payLinks();$('pMsg').textContent='Invoice made for '+money(r.amt)+'.'}}
+  var b=this,j0=J;b.disabled=true;if(xT)await xFlush();if(qDirty||qT)await qFlush();$('pMsg').textContent='Making the invoice...';
+  try{var r=await gs('makeInvoice',[J.row,J.ts,{key:invKey(),amt:t,odo:X.odo||'',tag:X.tag||'',pay:payUrl()||'',paid:$('pPaid').checked,method:$('pMethod').selectedOptions[0].text.split(':')[0]}]);if(J===j0){J.inv=r;payLinks();$('pMsg').textContent='Invoice made for '+money(r.amt)+'.'}}
   catch(e){if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
 ['pOdo','pTag'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;xAuto();invDraw();autoInv()})});
@@ -1274,7 +1278,7 @@ function payBody(){return {done:$('pDone').checked,paid:$('pPaid').checked?$('pA
 async function payFlush(){clearTimeout(pT);if(!pT)return;pT=null;var ok=await saveJob(payBody(),true);$('pMsg').textContent=ok?'Saved.':''}
 function payAuto(){clearTimeout(pT);$('pMsg').textContent='Saving...';pT=setTimeout(payFlush,1000)}
 $('pAmt').addEventListener('input',function(){this.dataset.man='1';payLinks();payProfit();payAuto()});
-$('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').checked=true;if(!$('pAmt').value)payFill()}payAuto()});
+$('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').checked=true;if(!$('pAmt').value)payFill()}payAuto();invDraw();autoInv()});
 $('pDone').addEventListener('change',payAuto);
 /* ---------- parts page ---------- */
 var X={},xT=null;
@@ -1359,7 +1363,7 @@ async function xFlush(){clearTimeout(xT);xT=null;X.list=xSnapshot();var j0=J,bod
 var XREADY=false;
 async function loadParts(){
   X={};XREADY=false;xDraw();xDecDraw('Looking up...');var j0=J;
-  try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true}catch(e){}
+  try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true;if(TAB==='p')payLinks()}catch(e){}
   if(J===j0){profit();qRepriceSave();recRepriceSave()}
   if(J===j0)xDecode(false)}
 ['xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
