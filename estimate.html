@@ -51,6 +51,10 @@ button:disabled{opacity:.6}
 .chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
 .foot{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
 .load{padding:60px 0;text-align:center;color:var(--muted)}
+.sum{display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:end;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:4px}
+.sum .big{font-size:20px;font-weight:700;line-height:1.25;margin:2px 0}
+.sumt{text-align:right}.sumt .big{font-size:24px}
+@media (max-width:460px){.sum{grid-template-columns:1fr}.sumt{text-align:left;border-top:1px solid var(--line);padding-top:10px}}
 .pick{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
 .phs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.phs img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
 tr.off td{color:var(--muted);text-decoration:line-through}
@@ -76,7 +80,7 @@ function call(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'
   .catch(function(e){if(e&&e.name==='TypeError')throw new Error(navigator.onLine?'We could not reach our server. Please try again.':'You are offline. Reconnect and try again.');throw e})}
 function prettyDate(s){if(!s)return '';var m=String(s).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/),d;
   if(m)d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);else{m=String(s).match(/(\d+)\/(\d+)\/(\d{4})[ ,]+(\d+):(\d+)/);if(m)d=new Date(+m[3],+m[1]-1,+m[2],+m[4],+m[5])}
-  if(!d||isNaN(d))return String(s);return d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+  if(!d||isNaN(d))return String(s);return d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
 function when(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
 function choiceText(s){if(s.choice==='A')return 'I request a written estimate.';if(s.choice==='B')return 'I do not request a written estimate as long as the repair costs do not exceed '+money(s.cap)+'.';if(s.choice==='C')return 'I do not request a written estimate.';return ''}
 
@@ -89,7 +93,9 @@ function draw(){
   var h='';
   if(REC)h+='<h2 style="margin-top:0;font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg)">Recommended work from your inspection</h2><p class="m" style="margin:0 0 10px">'+(signed?'Here is what you approved.':'Check the items you would like done, then sign below. Nothing is done or billed without your approval.')+'</p>';
   if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+' · Payment: '+esc(sg.pay||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
-  h+='<div class="m">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
+  h+='<div class="sum"><div class="sumd"><div class="k">Service scheduled for</div><div class="big">'+esc(prettyDate(E.when)||'To be scheduled')+'</div><div class="m">'+(j.loc?'At '+esc(j.loc)+'. ':'')+'We come to you. This is also the proposed completion date.</div></div>'+
+     '<div class="sumt"><div class="k">'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</div><div class="big" id="totTop">'+money(REC&&signed&&sg.approved?sg.total:E.total)+'</div></div></div>';
+  h+='<div class="m" style="margin-top:12px">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
   h+='<div class="card grid" style="margin-top:8px"><div><div class="k">Customer</div>'+esc(j.name)+'<br>'+esc(j.phone)+(j.loc?'<br>'+esc(j.loc):'')+'</div>'+
      '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.odo?'<br><span class="m">Odometer '+esc(v.odo)+'</span>':'')+(v.tag?'<br><span class="m">Plate '+esc(v.tag)+'</span>':'')+'</div></div>';
   h+='<h2>'+(REC?'Recommended work':'Work requested')+'</h2><table>';
@@ -106,14 +112,14 @@ function draw(){
   h+='<tr class="tot"><td>'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</td><td class="r" id="totAmt">'+money(ap?sg.total:E.total)+'</td></tr></table>';
   if(REC&&E.notes&&E.notes.length)h+='<p class="m">Also noted, for a repair shop to check: '+esc(E.notes.map(function(n){return n.replace(/\s*\(refer[^)]*\)\s*/i,'')}).join(', '))+'.</p>';
   if(REC&&E.report&&/^https:\/\//.test(E.report))h+='<p><a class="rep" href="'+esc(E.report)+'" target="_blank" rel="noopener">View your full inspection report</a></p>';
-  h+='<p class="terms">Flat rate · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges · Proposed completion: '+esc(prettyDate(E.when)||'to be scheduled')+'</p>';
+  h+='<p class="terms">Flat rate · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges</p>';
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
 }
 function selTotal(){if(E.kind!=='rec')return E.total;var t=0,f=0;document.querySelectorAll('.rk').forEach(function(c){if(c.checked){var l=E.lines[+c.dataset.i];t+=l.a+(l.bf||0);f+=l.bf||0}});return {t:Math.round(t*100)/100,f:f}}
 function curTotal(){return E.kind==='rec'?selTotal().t:E.total}
-function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
+function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
   h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option value="Card or pay link">Card</option><option value="Cash">Cash</option></select>';
