@@ -341,9 +341,6 @@ h2.sub{font:700 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase
 .bnav button span{font-size:.68rem}
 .panel label.got{display:flex;margin:0;font:inherit;font-size:1rem}
 
-.addr{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--fg);text-decoration:none}
-.addr svg{color:var(--accent);flex:none}.addr span{min-width:0}.addr b{display:block;font-weight:700;overflow-wrap:anywhere}.addr small{display:block;color:var(--accent);font-weight:600;font-size:.82rem}
-.addr[hidden]{display:none!important}
 .sdir{display:block;text-align:center;margin:-4px 0 12px;font-size:.88rem}
 
 
@@ -398,6 +395,12 @@ textarea.mout.note::placeholder{color:#7A6A20}
 .rtag{display:block;font-size:.78rem;color:var(--muted);font-weight:600}.rtag.ok{color:var(--g)}
 
 .miss{outline:3px solid #C42B26;outline-offset:-3px;border-radius:4px}
+.prg.oilp{grid-template-columns:1fr 1fr!important}
+.oilp label{display:flex;flex-direction:column;gap:2px;min-width:0}.oilp small{font-size:.78rem;line-height:1.35;color:var(--muted)}
+#xOilQ{margin:6px 0 0}
+.qaddr{display:flex;gap:8px;align-items:center;justify-content:space-between}.qaddr span{min-width:0;overflow-wrap:anywhere}.qaddr input{flex:1;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+#qAddrF{margin-top:6px}#qAddrG{margin-top:4px}
+.qaddr .btn,#qAddrG .btn{padding:6px 12px;font-size:.85rem;flex:0 0 auto;min-height:0}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -443,6 +446,10 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
   <p class="status" id="jMsg" role="status"></p>
   <div id="tq" class="panel">
     <div class="meta">Requested</div><div id="qWhen"></div>
+    <div id="qAddrBox" hidden><div class="meta" style="margin-top:10px">Address</div><div class="qaddr"><span id="qAddr"></span><button type="button" id="qAddrEd" class="btn sm">Edit</button></div>
+      <p class="hint" id="qAddrIn" hidden></p>
+      <div class="acts" id="qAddrG" hidden><button type="button" id="qAddrUse" class="btn sm">Use this address</button></div>
+      <div class="qaddr" id="qAddrF" hidden><input type="text" id="qAddrV" autocomplete="off" aria-label="Full address"><button type="button" id="qAddrSv" class="btn sm pri">Save</button></div></div>
     <div class="appt" id="apptBox"><div class="meta" style="margin-top:10px">Appointment</div>
       <div class="ar"><input type="date" id="aDate" aria-label="Appointment date"><input type="time" id="aTime" step="900" aria-label="Appointment time"><select id="aDur" aria-label="How long the job takes"></select></div>
       <p class="awarn" id="aWarn" role="status"></p>
@@ -1155,8 +1162,19 @@ function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=r2(qCust()+
 function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
   PRICES.forEach(function(p,i){var o=el('option','',p.n+(p.h>0?' - '+p.h+' hr':(p.p!==''?' - '+money(p.p):'')));o.value=String(i);s.appendChild(o)})}
+/* full address: looked up from what the customer typed (server caches it) */
+function addrDraw(){var j=J;if(!j)return;$('qAddrBox').hidden=!j.loc;$('qAddrF').hidden=true;$('qAddrEd').hidden=false;
+  $('qAddr').textContent=j.loc||'';$('aMap').href=mapsUrl(j.loc);$('aMap').hidden=!j.loc;
+  var h=$('qAddrIn'),t=j.locGuess?'Not sure of the full address. Best match: '+j.locGuess:j.locIn?'They wrote: '+j.locIn:'';h.textContent=t;h.hidden=!t;$('qAddrG').hidden=!j.locGuess}
+async function addrSave(full){var j0=J,typed=J.locIn||J.loc;$('jMsg').textContent='Saving address...';
+  try{var r=await gs('saveAddr',[typed,full]);[j0].concat(JOBS.filter(function(x){return x.ts===j0.ts&&x!==j0})).forEach(function(x){x.loc=r.loc;x.locIn=r.locIn;x.locGuess=''});
+    $('jMsg').textContent='Address saved.';if(J===j0){addrDraw();qMsgAuto()}}catch(e){$('jMsg').textContent=errText(e)}}
+$('qAddrUse').addEventListener('click',function(){if(J&&J.locGuess)addrSave(J.locGuess)});
+$('qAddrEd').addEventListener('click',function(){$('qAddrV').value=J.locGuess||J.loc||'';$('qAddrF').hidden=false;this.hidden=true;$('qAddrV').focus()});
+$('qAddrSv').addEventListener('click',function(){var v=$('qAddrV').value.trim();if(v)addrSave(v)});
+$('qAddrV').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('qAddrSv').click()}});
 function renderQuote(){
-  var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');
+  var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');addrDraw();
   $('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
   Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw();estDraw()}
@@ -1314,7 +1332,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
     r.appendChild(h);
     var g=el('div','prg');
     function inp(ph,key,mode){var e=document.createElement('input');e.type='text';if(mode)e.inputMode=mode;e.placeholder=ph;e.value=d[key]||'';e.setAttribute('aria-label',(p.n||'Part')+' '+ph);e.addEventListener('input',function(){d[key]=e.value;find();if(key==='pr'){sumUpdate()}xAuto()});return e}
-    var pn=inp('Part # or brand','pn'),pr=inp('Price $','pr','decimal');
+    var pn=inp('Part # or brand','pn'),pr=p.oil?null:inp('Price $','pr','decimal');
     var sel=document.createElement('input');sel.type='text';sel.placeholder='Store (type it in)';sel.autocomplete='off';sel.value=d.st||'';sel.setAttribute('aria-label',(p.n||'Part')+' store');
     var a=el('a','btn','Find');a.target='_blank';a.rel='noopener';
     var dt=document.createElement('details');dt.className='pd';var sm=document.createElement('summary');dt.appendChild(sm);
@@ -1325,9 +1343,10 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
       else{a.href='https://www.google.com/search?q='+encodeURIComponent(q+(t?' '+sel.value.trim():''));a.textContent='Search for this part'}
       sm.textContent=(d.pn&&d.pn.trim()?'Part: '+d.pn.trim()+' - ':'')+'Part number (optional)'}
     sel.addEventListener('input',function(){d.st=sel.value;find();xAuto()});find();
-    var dg=el('div','prg2');dg.appendChild(pn);dt.appendChild(dg);g.appendChild(sel);g.appendChild(pr);r.appendChild(g);var fr=el('div','acts');fr.appendChild(a);r.appendChild(fr);r.appendChild(dt);box.appendChild(r)});
-  sumDraw();recDraw();xLinks()}
-function xAuto(){sumUpdate();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
+    var dg=el('div','prg2');dg.appendChild(pn);dt.appendChild(dg);g.appendChild(sel);if(pr)g.appendChild(pr);else sel.style.gridColumn='1/-1';r.appendChild(g);
+    if(p.oil){var og=el('div','prg oilp');[['p5','5 qt jug $'],['p1','1 qt bottle $']].forEach(function(o){var lb=document.createElement('label');lb.appendChild(el('small','',o[1].replace(' $','')));lb.appendChild(inp(o[1],o[0],'decimal'));og.appendChild(lb)});r.appendChild(og);var q=el('p','hint','');q.id='xOilQ';r.appendChild(q)}var fr=el('div','acts');fr.appendChild(a);r.appendChild(fr);r.appendChild(dt);box.appendChild(r)});
+  sumDraw();recDraw();xLinks();oilUpd()}
+function xAuto(){oilUpd();sumUpdate();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
 function xSnapshot(){try{var pl=partLines(),out=[];
   pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null,o={n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''};if(l.rec)o.rec=1;out.push(o)});
   return out}catch(e){return X.list||[]}}
@@ -1352,8 +1371,19 @@ $('xCopy').addEventListener('click',function(){var v=$('xVin').textContent.repla
 /* final parts cost */
 var XS={},XL=[];
 function pNum(v){v=parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,''));return isNaN(v)?null:v}
+/* oil: cheapest mix of 5 qt jugs and 1 qt bottles for the capacity */
+function oilBuy(){var d=(X.pp&&X.pp.oil)||{},p5=pNum(d.p5),p1=pNum(d.p1),c=pNum(X.cap),as=false;
+  if(p5===null&&p1===null)return null;if(!(c>0)){c=5;as=true}
+  var best=null,max=Math.ceil(c/5-1e-9);
+  for(var n5=0;n5<=max;n5++){var n1=Math.max(0,Math.ceil(c-5*n5-1e-9));if((n5&&p5===null)||(n1&&p1===null))continue;var t=r2(n5*(p5||0)+n1*(p1||0));if(!best||t<best.cost)best={n5:n5,n1:n1,cost:t}}
+  if(best){best.c=c;best.as=as}return best}
+function oilText(){var b=oilBuy(),old=pNum(((X.pp&&X.pp.oil)||{}).pr);if(!b)return (old!==null?'Saved oil price '+money(old)+'. ':'')+'Enter the 5 qt and/or 1 qt price. It picks the cheapest mix for the capacity.';
+  var parts=[];if(b.n5)parts.push(b.n5+' \u00d7 5 qt');if(b.n1)parts.push(b.n1+' \u00d7 1 qt');
+  return 'Buy '+parts.join(' + ')+' for '+b.c+' qt'+(b.as?' (capacity not entered, assuming 5)':'')+': '+money(b.cost)}
+function oilUpd(){var e=$('xOilQ');if(e)e.textContent=oilText()}
 function lineAuto(k){
   if(k==='misc')return pNum(X.c_misc);
+  if(k==='oil'){var o=oilBuy();if(o)return o.cost}
   return pNum((X.pp&&X.pp[k]||{}).pr)}
 function sumDraw(){
   var box=$('xSum');box.innerHTML='';XS={};var P=partLines();XL=[];
@@ -1529,11 +1559,12 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 /* ---------- keep data current: refresh when the app comes back into view and every minute while it is open ---------- */
 var RFBUSY=false,RFLAST=0;
 function jobMerge(nj){var ch={};
-  ['est','rest','inv','appt','dur','report'].concat(pT?[]:['paid','done']).forEach(function(k){if(JSON.stringify(J[k])!==JSON.stringify(nj[k])){J[k]=nj[k];ch[k]=1}});
+  ['est','rest','inv','appt','dur','report','loc','locIn','locGuess'].concat(pT?[]:['paid','done']).forEach(function(k){if(JSON.stringify(J[k])!==JSON.stringify(nj[k])){J[k]=nj[k];ch[k]=1}});
   if(ch.est){estDraw();qMsgAuto()}
   if(ch.rest){recDrawEst();insSendDraw();payFill()}
   if(ch.appt||ch.dur){renderAppt();qMsgAuto()}
   if(ch.report)renderInsp();
+  if(ch.loc||ch.locIn||ch.locGuess)addrDraw();
   if(ch.paid||ch.done){renderPay();payFill()}else if(ch.inv)invDraw();
   if(Object.keys(ch).length)renderNext()}
 async function refreshNow(force){
