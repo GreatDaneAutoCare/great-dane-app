@@ -183,6 +183,7 @@ select{padding:9px;border:1.5px solid var(--line);border-radius:6px;background:v
 .cnote b{font:700 .7rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .cnote span{white-space:pre-wrap;word-break:break-word}
 
+.qtot.tx{border-top:1px solid var(--line);font-weight:600;color:var(--muted)}.qtot.tx b{font:600 1rem var(--body)}.qtot.tx+.qtot{margin-top:6px}
 .qtot.prof{border-top:1px solid var(--line);margin-top:8px}.qtot.prof b{color:var(--accent)}
 
 .pcard{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;margin-bottom:8px}
@@ -454,9 +455,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
-    <div class="qtot"><span>Total</span><b id="qTot"></b></div>
+    <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
     <input id="qCost" type="hidden"><div hidden><span id="qFeeL"></span><span id="qSqFee"></span><textarea id="qMsg"></textarea><button type="button" id="qSave">Save</button></div>
-    <div class="qtot prof"><span>Profit after parts and Square fee</span><b id="qProf"></b></div>
+    <div class="qtot prof"><span>Profit after tax, parts and Square fee</span><b id="qProf"></b></div>
     <p class="hint" id="qHint"></p>
     <div class="estbox" id="qEst"><span id="qEstS"></span> <a id="qEstL" target="_blank" rel="noopener" hidden>View</a></div>
     <div class="acts dock" style="align-items:center"><a class="btn pri" id="qSms" target="_top">Text the quote</a><label class="tick" style="margin:0"><input type="checkbox" id="qTexted"> Texted</label></div>
@@ -735,7 +736,7 @@ function repSig(){if(!S)return '';return JSON.stringify({v:Object.keys(S.v).filt
 function missPaint(){var m={};if(SHOWMISS)insMissing().forEach(function(k){m[k]=1});
   document.querySelectorAll('#paper .st').forEach(function(st){var b=st.querySelector('button[data-k]'),row=st.closest('.row,.cr')||st;row.classList.toggle('miss',!!(b&&m[b.dataset.k]))});
   if(SHOWMISS&&!Object.keys(m).length)SHOWMISS=false}
-function reportText(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+J.report+'\nPlease let me know if you have any questions.'}
+function reportText(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+J.report}
 function insSendDraw(){if(!J||!S||!$('iProg'))return;
   var keys=insKeys(),miss=insMissing(),b=$('bLink'),snd=$('iSms'),st=$('iProg'),mb=$('iMiss');
   var stale=!!(J.report&&S.rep&&S.rep!==repSig()),recs=recList().length>0,needEst=irList().some(function(r){return Number(r.p)>0})&&!(J.rest&&J.rest.url);
@@ -813,12 +814,11 @@ function recDrawEst(){var e=J&&J.rest,b=$('recEst');if(!b)return;b.classList.tog
   if(!e||!e.url){b.textContent='Recommendations estimate: making the link...';insSendDraw();return}
   b.textContent=e.status==='signed'?'✓ Approved by '+(e.name||'the customer')+': '+((e.approved||[]).join(', ')||'nothing')+' ('+money(e.total)+'). It is added to the bill and invoice.':(e.status==='changed'?'Recommendations changed after approval. The customer needs to approve again.':'Recommendations estimate is ready. Not approved yet. It goes out with the report from the button at the top.')}
 function irText(){var L=recList();if(!L.length)return '';var pr=L.filter(function(r){return !r.refer}),rf=L.filter(function(r){return r.refer});
-  var t='Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. During today’s inspection of your '+(ymm(J)||'vehicle')+', I found '+(L.length>1?'a few items':'an item')+' that need'+(L.length>1?'':'s')+' attention:\n'+
-    pr.map(function(r){return '- '+String(r.n).trim()+(Number(r.p)>0?': '+money(r.p):'')+(String(r.d||'').trim()?' ('+String(r.d).trim()+')':'')}).join('\n');
-  if(rf.length)t+=(pr.length?'\n':'')+'I also recommend having a repair shop look at: '+rf.map(function(r){return String(r.n).replace(/\s*\(refer[^)]*\)\s*/i,'').trim().toLowerCase()}).join(', ')+'.';
-  if(J.rest&&J.rest.url&&pr.length)t+='\nYou can see the photos, choose the work you would like done, and approve it here: '+J.rest.url;
-  if(J.report)t+='\nYour full inspection report: '+J.report;
-  return t+'\nNothing additional is done or billed without your approval. Please let me know if you have any questions.'}
+  var t='Hi '+first(J.name)+', here is what I found on your '+(ymm(J)||'vehicle')+' today:'+(pr.length?'\n'+pr.map(function(r){return '- '+String(r.n).trim()+(Number(r.p)>0?': '+money(r.p):'')}).join('\n'):'');
+  if(rf.length)t+='\nI would have a shop check: '+rf.map(function(r){return String(r.n).replace(/\s*\(refer[^)]*\)\s*/i,'').trim().toLowerCase()}).join(', ')+'.';
+  if(J.rest&&J.rest.url&&pr.length)t+='\nPhotos and approval: '+J.rest.url;
+  if(J.report)t+='\nFull report: '+J.report;
+  return t}
 var PHURL={},PHURLp={};
 function irPrice(r){var v=r&&r.p;return v===''||v==null||isNaN(Number(v))||Number(v)<=0?'':money(v)}
 function irLinks(){}
@@ -888,7 +888,8 @@ async function loadJobs(){
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
-function billText(){var tot=amt();return 'Hi '+first(J.name)+', thank you for choosing Great Dane Auto Care. Your total for today\u2019s service is '+money(tot)+'.'+(invUrl()?'\nYour invoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nYou can pay securely by card here: '+(payUrl()||CFG.square):'')+'\nPlease let me know if you have any questions.'}
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care. Your total is '+money(tot)+'.'+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
+function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
 function invUrl(){var t=amt();return J&&J.inv&&J.inv.url&&Math.abs(Number(J.inv.amt)-t)<0.005?J.inv.url:''}
 function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pInv').hidden=!!u;if(u)a.href=u;
   i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'The amount changed since the invoice was made. Tap Make invoice again.':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
@@ -899,7 +900,7 @@ function payLinks(){
   if(J.pay&&J.pay.url){inf.textContent=payUrl()?('Pay link ready for '+money(J.pay.amt)+'. It goes in the bill text.'):('The amount changed since the pay link was made for '+money(J.pay.amt)+'. Tap Make pay link again.')}
   else inf.textContent=CFG.square?'No exact pay link yet. Tap Make pay link, or the bill uses your any-amount Square link.':'No pay link yet. Tap Make pay link before texting the bill.';
   $('pBill').href=sms(J.phone,billText());invDraw();
-  $('pRev').href=sms(J.phone,'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care. If you were happy with the service, would you take a moment to leave us a review?'+(CFG.review?' '+CFG.review:'')+' Your feedback helps a small local business grow.');
+  $('pRev').href=sms(J.phone,reviewText());
   $('pHint').hidden=!!((CFG.square||payUrl())&&CFG.review);$('pLink').hidden=!!payUrl();autoPayLink();autoInv()}
 function renderInsp(){
   var has=!!J.report;$('iLinkBox').hidden=!has;$('iSms').hidden=true;SHOWMISS=false;
@@ -957,7 +958,7 @@ function renderRem(){var box=$('remList');box.innerHTML='';var by={},now=new Dat
   list.forEach(function(x){var j=x.j,c=el('div','card rem');
     var l1=el('div','l1');l1.appendChild(el('span','cn',j.name));l1.appendChild(el('span','chip '+(x.left<=0?'st-bill':'st-quoted'),x.left<=0?'Due now':'Due in '+x.left+' days'));c.appendChild(l1);
     c.appendChild(el('small','cv',ymm(j)+'  \u00b7  last oil change '+x.d.toLocaleDateString()));
-    var t='Hi '+first(j.name)+', this is Dane with Great Dane Auto Care. Your '+(ymm(j)||'vehicle')+' is coming due for its next oil change. I would be glad to take care of it at your home or work. '+(CFG.book?'You can book a time here: '+CFG.book:'Just reply with a day that works for you.');
+    var t='Hi '+first(j.name)+', it\u2019s Dane with Great Dane Auto Care. Your '+(ymm(j)||'vehicle')+' is due for an oil change. '+(CFG.book?'Book a time here: '+CFG.book:'Reply with a day that works and I\u2019ll come to you.');
     var a=el('a','btn pri','Text reminder');a.href=sms(j.phone,t);a.target='_top';var r=el('div','acts');r.appendChild(a);c.appendChild(r);box.appendChild(c)})}
 ['q','i','p','t','x','m'].forEach(function(k){$('b'+k).addEventListener('click',function(){tab(k)})});
 $('search').addEventListener('input',renderList);
@@ -1070,12 +1071,17 @@ async function qFlush(){
   clearTimeout(qT);if(!J||!qDirty)return;if(qBusy)return;
   qDirty=false;qBusy=true;var j0=J,keep=qKeep();
   try{var r=await gs('saveQuote',[j0.row,j0.ts,JSON.stringify({lines:keep})]);
-    if(r&&J===j0){Object.assign(J,r);QSAVED=true;$('jMsg').textContent='Quote saved. Total '+money(qTotal())+'.';estMake()}}
+    if(r&&J===j0){Object.assign(J,r);QSAVED=true;$('jMsg').textContent='Quote saved. Total '+money(qCust())+'.';estMake()}}
   catch(e){if(J===j0)$('jMsg').textContent='Could not save the quote: '+errText(e)}
   qBusy=false;if(qDirty)qFlush()}
 document.addEventListener('visibilitychange',function(){if(document.hidden){qFlush();if(typeof pT!=='undefined'&&pT)payFlush()}});
 function num(x){x=Number(x);return isNaN(x)?0:x}
 function qTotal(){return Q.lines.reduce(function(a,l){return a+num(l.p)*(l.q?num(l.q):1)},0)}
+/* Sales tax shown under the prices (Florida taxes the whole repair charge when parts are furnished). The $1.50 battery fee is not taxed. */
+function bTax(){var v=Number(CFG.btax);return v>0?v:0}
+function qTax(){var b=bTax();if(!b)return 0;var s=0;Q.lines.forEach(function(l){var q=l.q?num(l.q):1,p=num(l.p);if(/batter/i.test(l.n)&&!/terminal/i.test(l.n)&&p>1.5)p-=1.5;if(p>0)s+=r2(p*q)});return Math.round(r2(s)*b)/100}
+function qCust(){return r2(qTotal()+qTax())}
+function taxIn(a){var b=bTax();a=num(a);return b?Math.round(a*b/(100+b)*100)/100:0}
 function parseSvc(svc){
   /* Names only. Menu prices from the form are dropped; the price is whatever you type on the quote. */
   var out=[],s=String(svc||''),re=/\s*([^$]*?)\s+-\s+(?:(?:From|Starting at|Starts at)\s+)?\$(\d+(?:\.\d+)?)\s*(?:,\s*|$)/gi,m,last=0;
@@ -1093,11 +1099,10 @@ function cleanN(n){return String(n==null?'':n).replace(/\s+-\s+(?:(?:From|Starti
 function hasOwn(){return /^\s*y/i.test(String(J&&J.own||''))}
 function linesText(){return Q.lines.filter(function(l){return String(l.n).trim()&&(l.p!==''&&l.p!=null)}).map(function(l){return '- '+cleanN(l.n)+': '+money(num(l.p)*(l.q?num(l.q):1))}).join('\n')}
 function quoteText(){
-  var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,sched=ap?'I have you scheduled for '+ap.day+' at '+ap.time+'. Does that still work for you? ':(!w?'What day and time work best for you? ':'You requested '+w.day+' at '+w.time+'. Does that still work for you? ');
-  var tot=qTotal();
-  return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Thank you for reaching out. Here is your quote'+(ymm(J)?' for your '+ymm(J):'')+':\n'+
-   (linesText()||'(add your quote lines)')+'\nTotal: '+money(tot)+', and we come to you.\n'+sched+
-   'Every visit includes a complimentary multi-point inspection, fluid top-off and tire fill. Payment is due when the work is complete; card or cash is accepted.'+(J.est&&J.est.url?'\nPlease review and sign your estimate here: '+J.est.url:'')+'\nPlease let me know if you have any questions.'}
+  var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,u=J.est&&J.est.url;
+  var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?');
+  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is '+money(qCust())+(bTax()?' with tax':'')+'.'+
+   (u?'':'\n'+(linesText()||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')}
 /* ---------- Florida estimate (customer signs on their phone) ---------- */
 /* In the installed app a link to the estimate page would take over the window with no way back, so it opens in a viewer with Close. */
 var STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -1139,7 +1144,7 @@ function qDraw(){
     box.appendChild(r)});
   qTouch(true)}
 function qTouch(noRedraw){
-  $('qTot').textContent=money(qTotal())||'$0';
+  $('qTot').textContent=money(qCust())||'$0';$('qTaxRow').hidden=!bTax();$('qTaxL').textContent='Sales tax ('+bTax()+'%)';$('qTax').textContent=money(qTax())||'$0';
   var miss=Q.lines.some(function(l){return l.p===''||l.p==null});
   var sv=J.override!==''&&J.override!=null&&Number(J.override)!==qTotal();
   $('qHint').textContent=(miss?'Some lines have no price. They will not show in the text. ':'')+(QSAVED&&sv?'Unsaved changes. Saved total is '+money(J.override)+'.':(!QSAVED&&J.override!==''&&J.override!=null?'Saved total on the sheet is '+money(J.override)+'. Save to replace it with these lines.':''));
@@ -1148,19 +1153,19 @@ function qTouch(noRedraw){
 var FEES={online:{p:3.3,f:0.30,n:'Square fee (pay link)'},card:{p:2.6,f:0.15,n:'Square fee (tap, dip or swipe)'},cash:{p:0,f:0,n:'Square fee (cash)'}};
 function payMethod(){return (typeof X==='object'&&X&&FEES[X.pm])?X.pm:'online'}
 function feeFor(a,m){a=Number(a)||0;var r=FEES[m]||FEES.online;return a>0&&(r.p||r.f)?Math.round((a*r.p/100+r.f)*100)/100:0}
-function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(t,m);$('qFeeL').textContent=FEES[m].n;$('qSqFee').textContent=t>0?(fe?'-'+money(fe):'$0'):'';
+function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(qCust(),m);$('qFeeL').textContent=FEES[m].n;$('qSqFee').textContent=t>0?(fe?'-'+money(fe):'$0'):'';
   $('qProf').textContent=t>0?(money(t-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':''):'';$('qProf').classList.toggle('mute',c==='');payProfit()}
 function payProfit(){var a=$('pAmt').value,c=$('pParts').value,m=payMethod(),fe=feeFor(a,m);if($('pMethod').value!==m)$('pMethod').value=m;
   $('pFee').textContent=a===''?'':(fe?'-'+money(fe):'$0');
-  $('pProf').textContent=a===''?'':(money(num(a)-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':'');$('pProf').classList.toggle('mute',c===''||a==='')}
+  $('pProf').textContent=a===''?'':(money(num(a)-taxIn(a)-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':'');$('pProf').classList.toggle('mute',c===''||a==='')}
 $('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit()});
 function billSent(){return M.log.some(function(e){return e.s==='Bill'})}
 function sentWhen(f){var e=M.log.filter(function(x){return x.k==='sent'&&f(x)}).pop();return e?mFmt(e.t):''}
 function reviewSent(){return sentWhen(function(e){return e.s==='Review request'||(CFG.review&&String(e.x).indexOf(CFG.review)>=0)})}
-function billWhen(){return sentWhen(function(e){return e.s==='Bill'||/your total for (this|today)/i.test(String(e.x))})}
+function billWhen(){return sentWhen(function(e){return e.s==='Bill'||/your total (for (this|today)|is \$)/i.test(String(e.x))})}
 function payVis(){$('pRev').hidden=!billSent();if(typeof renderNext==='function')renderNext()}
 function recApproved(){return J&&J.rest&&J.rest.status==='signed'?Number(J.rest.total)||0:0}
-function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=r2(qTotal()+recApproved());if(t>0){p.value=String(Math.round(t*100)/100)}payLinks();payProfit();if($('pPaid').checked&&typeof payAuto==='function'&&p.dataset.sync)payAuto();p.dataset.sync='1'}
+function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=r2(qCust()+recApproved());if(t>0){p.value=String(Math.round(t*100)/100)}payLinks();payProfit();if($('pPaid').checked&&typeof payAuto==='function'&&p.dataset.sync)payAuto();p.dataset.sync='1'}
 function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
   PRICES.forEach(function(p,i){var o=el('option','',p.n+(p.h>0?' - '+p.h+' hr':(p.p!==''?' - '+money(p.p):'')));o.value=String(i);s.appendChild(o)})}
@@ -1196,23 +1201,23 @@ $('qSave').addEventListener('click',async function(){
   this.disabled=true;$('jMsg').textContent='';
   try{var keep=Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){return {n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false}});
     var r=await gs('saveQuote',[J.row,J.ts,JSON.stringify({lines:keep})]);
-    if(r){Object.assign(J,r);Q={lines:keep};QSAVED=true;$('qMsg').dataset.edited='';qDraw();$('jMsg').textContent='Quote saved. Total '+money(qTotal())+'.'}}
+    if(r){Object.assign(J,r);Q={lines:keep};QSAVED=true;$('qMsg').dataset.edited='';qDraw();$('jMsg').textContent='Quote saved. Total '+money(qCust())+'.'}}
   catch(e){$('jMsg').textContent=errText(e)}
   this.disabled=false});
 /* ---------- text scripts ---------- */
 function bizTail(){return ' Reply here any time with questions.'}
 var SCRIPTS=[
  ['Quote',function(){return quoteText()}],
- ['Recommendations from the inspection',function(){return irText()||'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. [Tap a red square on the Inspection tab to add recommendations. They will fill in here.]'}],
- ['Quote follow-up (no reply yet)',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care, following up on the quote for your '+(ymm(J)||'vehicle')+'. I am happy to answer any questions or adjust anything. When you are ready, just reply with a day and time that work for you and I will come to you.'}],
- ['Appointment confirmation',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Your appointment is confirmed for '+(w?w.day+' at '+w.time:'[day and time]')+(J.loc?' at '+J.loc:'')+'. I will text you when I am on my way. If anything changes, please reply here.'}],
- ['Day-before reminder',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', this is a reminder from Great Dane Auto Care that your appointment is tomorrow'+(w?', '+w.day+' at '+w.time:'')+(J.loc?' at '+J.loc:'')+'. Please make sure the vehicle is accessible and parked on a flat surface. Reply here if you need to reschedule.'}],
- ['On my way',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. I am on my way and expect to arrive in about [15] minutes.'}],
- ['Extra work needs approval',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. While working on your '+(ymm(J)||'vehicle')+', I found [what I found]. The cost to repair it would be [amount]. I will not do any additional work without your approval. Would you like me to take care of it today, or schedule it for another visit?'}],
- ['Inspection report',function(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+(J.report||'[report link]')+'\nPlease let me know if you have any questions.'}],
+ ['Recommendations from the inspection',function(){return irText()||'[Tap a red square on the Inspection tab to add recommendations. They fill in here.]'}],
+ ['Quote follow-up (no reply yet)',function(){return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care, following up on your estimate'+(J.est&&J.est.url?': '+J.est.url:'.')+'\nReply with a day and time that work and I\u2019ll come to you.'}],
+ ['Appointment confirmation',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. You\u2019re confirmed for '+(w?w.day+' at '+w.time:'[day and time]')+(J.loc?' at '+J.loc:'')+'. I\u2019ll text when I\u2019m on my way.'}],
+ ['Day-before reminder',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', see you tomorrow'+(w?', '+w.day+' at '+w.time:'')+(J.loc?' at '+J.loc:'')+'. Please park on level ground. Reply here to reschedule. - Dane, Great Dane Auto Care'}],
+ ['On my way',function(){return 'Hi '+first(J.name)+', it\u2019s Dane. On my way, about [15] minutes out.'}],
+ ['Extra work needs approval',function(){return 'Hi '+first(J.name)+', it\u2019s Dane. While working on your '+(ymm(J)||'vehicle')+' I found [what I found]. It would be [amount] to fix. Want me to do it today? I won\u2019t do anything without your OK.'}],
+ ['Inspection report',function(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+(J.report||'[report link]')}],
  ['Bill',function(){return billText()}],
- ['Thank you + review request',function(){return 'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care. If you were happy with the service, would you take a moment to leave us a review?'+(CFG.review?' '+CFG.review:'')+' Your feedback helps a small local business grow.'}],
- ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. It has been a while since we serviced your '+(ymm(J)||'vehicle')+'. If it is due for an oil change or a quick check, I would be glad to come to you. Just reply here with a day that works.'}]
+ ['Thank you + review request',function(){return reviewText()}],
+ ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Is your '+(ymm(J)||'vehicle')+' due for an oil change or a check-up? '+(CFG.book?'Book a time here: '+CFG.book:'Reply with a day and I\u2019ll come to you.')}]
 ];
 function renderTexts(){
   var s=$('tPick'),cur=s.value;if(!s.options.length){SCRIPTS.forEach(function(x,i){var o=el('option','',x[0]);o.value=String(i);s.appendChild(o)})}
@@ -1588,5 +1593,28 @@ async function boot(){
   await loadJobs();if(CFG.job)openByKey(CFG.job)}
 boot();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+/* ---------- keep data current: refresh when the app comes back into view and every minute while it is open ---------- */
+var RFBUSY=false,RFLAST=0;
+function jobMerge(nj){var ch={};
+  ['est','rest','inv','appt','dur','report'].concat(pT?[]:['paid','done']).forEach(function(k){if(JSON.stringify(J[k])!==JSON.stringify(nj[k])){J[k]=nj[k];ch[k]=1}});
+  if(ch.est){estDraw();qMsgAuto()}
+  if(ch.rest){recDrawEst();insSendDraw();payFill()}
+  if(ch.appt||ch.dur){renderAppt();qMsgAuto()}
+  if(ch.report)renderInsp();
+  if(ch.paid||ch.done){renderPay();payFill()}else if(ch.inv)invDraw();
+  if(Object.keys(ch).length){renderTexts();renderNext()}}
+async function refreshNow(force){
+  if(RFBUSY||document.visibilityState!=='visible'||(!force&&Date.now()-RFLAST<20000))return;RFBUSY=true;RFLAST=Date.now();
+  try{
+    if(!$('vList').hidden){JOBS=await gs('getJobs');if(!$('vList').hidden)renderList();loadInbox();paidCheck()}
+    else if(J&&!$('vJob').hidden){var j0=J;if(J.pay&&(J.paid===''||J.paid==null))await paidCheckJob();var all=await gs('getJobs');JOBS=all;var nj=all.filter(function(x){return x.ts===j0.ts})[0];if(nj&&J===j0&&!$('vJob').hidden)jobMerge(nj)}
+    else if(!$('vSched').hidden){JOBS=await gs('getJobs');if(!$('vSched').hidden)renderSched()}
+    else if(!$('vRem').hidden){JOBS=await gs('getJobs');if(!$('vRem').hidden)renderRem()}
+  }catch(e){}
+  RFBUSY=false}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')refreshNow(true)});
+window.addEventListener('focus',function(){refreshNow()});
+window.addEventListener('pageshow',function(e){if(e.persisted)refreshNow(true)});
+setInterval(function(){refreshNow()},60000);
 
 </script></body></html>
