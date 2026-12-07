@@ -985,7 +985,7 @@ function renderAppt(){if(!J)return;var d=J.appt?apptDate(J.appt):reqDate(J),m=jo
 function apptCheck(){var dv=$('aDate').value,tv=$('aTime').value,w=$('aWarn');w.textContent='';w.className='awarn';if(!dv||!tv)return;
   var st=new Date(dv+'T'+tv),c=clashes(J,st,+$('aDur').value);
   if(c.length){w.className='awarn bad';w.textContent='Overlaps with '+c.map(function(o){var i=apptInfo(o.appt);return o.name+' at '+i.time}).join(', ')+' (including drive time).'}
-  else{var day=JOBS.filter(function(o){return o!==J&&o.appt&&String(o.appt).slice(0,10)===dv}).length;w.className='awarn ok';w.textContent=day?'No overlap. '+day+' other job'+(day>1?'s':'')+' that day.':'Nothing else booked that day.'}}
+  else{var day=JOBS.filter(function(o){return o.ts!==J.ts&&o.appt&&String(o.appt).slice(0,10)===dv}).length;w.className='awarn ok';w.textContent=day?'No overlap. '+day+' other job'+(day>1?'s':'')+' that day.':'Nothing else booked that day.'}}
 ['aDate','aTime','aDur'].forEach(function(i){$(i).addEventListener('change',apptCheck)});
 $('aSave').addEventListener('click',async function(){var dv=$('aDate').value,tv=$('aTime').value;if(!dv||!tv){$('aWarn').textContent='Pick a date and time.';return}
   var st=new Date(dv+'T'+tv),iso=isoLocal(st),dur=+$('aDur').value,j0=J,b=this;b.disabled=true;$('aInfo').textContent='Saving...';
