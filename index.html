@@ -405,6 +405,24 @@ textarea.mout.note::placeholder{color:#7A6A20}
 #bTheme .sun{display:none}:root[data-theme="dark"] #bTheme .sun{display:inline}:root[data-theme="dark"] #bTheme .moon{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #bTheme .sun{display:inline}:root:not([data-theme="light"]) #bTheme .moon{display:none}}
 .sar{margin-top:6px}.sar input{padding:9px}.sta{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+/* phone-shaped inspection PDF */
+.print.mprint{width:430px}
+.print.mprint .pg{width:430px;min-height:0;padding:16px 14px 18px}
+.print.mprint .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.print.mprint .f.wide{grid-column:1/-1}
+.print.mprint .cols{grid-template-columns:minmax(0,1fr);gap:10px}
+.print.mprint .photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* buttons: bigger, rounder, easier to see and tap */
+button,.btn{border-radius:10px;padding:11px 16px;font-size:.92rem}
+.btn.sm,button.sm{padding:7px 12px;font-size:.85rem}
+
+/* checkboxes and radio buttons drawn big and high-contrast in light and dark */
+input[type=checkbox],input[type=radio]{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border:2px solid var(--fg);border-radius:6px;background:var(--bg);display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]:checked,input[type=radio]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -705,20 +723,22 @@ $('phFile').addEventListener('change',async function(){
   try{var d=await shrink(f);var id=await gs('savePhoto',[d.split(',')[1],'photo-'+(J.jobNo||'job')+'-'+Date.now()+'.jpg']);PH[id]=d;S.photos.push({id:id,cap:''});$('phNote').textContent='';paint();touch()}
   catch(e){$('phNote').textContent='Photo did not upload. Try again.'}});
 /* PDF -> Drive */
+/* Phone-shaped PDF: one narrow page per sheet page, so the report fills an iPhone screen at normal size */
+var PDFW=430;
 async function makePdf(){
-  var pdf=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),firstPg=true;
+  var pdf=null;
   var pages=[].slice.call(document.querySelectorAll('#paper .pg')).filter(function(p){return !p.classList.contains('empty')&&!(p.id==='pg2'&&p.querySelectorAll('.ph').length&&!p.querySelectorAll('.ph:not(.inrec)').length)});
   for(var i=0;i<pages.length;i++){
-    var cv=await window.html2canvas(pages[i],{scale:1.6,useCORS:true,backgroundColor:'#ffffff',windowWidth:1000,
+    var cv=await window.html2canvas(pages[i],{scale:2.5,useCORS:true,backgroundColor:'#ffffff',windowWidth:PDFW,
       onclone:function(doc){
-        doc.getElementById('paper').classList.add('print');
+        doc.getElementById('paper').classList.add('print','mprint');
         [].forEach.call(doc.querySelectorAll('.ph.inrec'),function(n){n.remove()});
         doc.querySelectorAll('input.fld,.corner input,.test input').forEach(function(n){var s=doc.createElement('span');s.className='val';s.textContent=n.value;n.parentNode.replaceChild(s,n)});
         doc.querySelectorAll('.ph input').forEach(function(n){var s=doc.createElement('div');s.className='val';s.textContent=n.value;n.parentNode.replaceChild(s,n)});
         var ta=doc.querySelector('.notes textarea');if(ta){var d=doc.createElement('div');d.className='nval';d.textContent=ta.value;ta.parentNode.replaceChild(d,ta)}}});
-    var w=612,h=792,r=Math.min(w/cv.width,h/cv.height);
-    if(!firstPg)pdf.addPage();firstPg=false;
-    pdf.addImage(cv.toDataURL('image/jpeg',.85),'JPEG',(w-cv.width*r)/2,0,cv.width*r,cv.height*r)}
+    var w=PDFW,h=Math.round(cv.height*PDFW/cv.width),o=h>=w?'p':'l';
+    if(!pdf)pdf=new window.jspdf.jsPDF({unit:'pt',format:[w,h],orientation:o});else pdf.addPage([w,h],o);
+    pdf.addImage(cv.toDataURL('image/jpeg',.85),'JPEG',0,0,w,h)}
   var nm=(S.v['h.cust']||'Customer').replace(/[^A-Za-z0-9 ]/g,'').trim()||'Customer';
   return {name:'Inspection - '+(J.jobNo?J.jobNo+' - ':'')+nm+' - '+(S.v['h.date']||new Date().toISOString().slice(0,10))+'.pdf',b64:pdf.output('datauristring').split(',')[1]}}
 $('bLink').addEventListener('click',async function(){
@@ -815,7 +835,7 @@ function recDrawEst(){var e=J&&J.rest,b=$('recEst');if(!b)return;b.classList.tog
   if(!e||!e.url){b.textContent='Recommendations estimate: making the link...';insSendDraw();return}
   b.textContent=e.status==='signed'?'✓ Approved by '+(e.name||'the customer')+': '+((e.approved||[]).join(', ')||'nothing')+' ('+money(e.total)+'). It is added to the bill and invoice.':(e.status==='changed'?'Recommendations changed after approval. The customer needs to approve again.':'Recommendations estimate is ready. Not approved yet. It goes out with the report from the button at the top.')}
 function irText(){var L=recList();if(!L.length)return '';var pr=L.filter(function(r){return !r.refer}),rf=L.filter(function(r){return r.refer});
-  var t='Hi '+first(J.name)+', here is what I found on your '+(ymm(J)||'vehicle')+' today:'+(pr.length?'\n'+pr.map(function(r){return '- '+String(r.n).trim()+(Number(r.p)>0?': '+money(r.p):'')}).join('\n'):'');
+  var t='Hi '+first(J.name)+', here is what I found on your '+(ymm(J)||'vehicle')+' today:'+(pr.length?'\n'+pr.map(function(r){return '- '+String(r.n).trim()}).join('\n'):'');
   if(rf.length)t+='\nI would have a shop check: '+rf.map(function(r){return String(r.n).replace(/\s*\(refer[^)]*\)\s*/i,'').trim().toLowerCase()}).join(', ')+'.';
   if(J.rest&&J.rest.url&&pr.length)t+='\nPhotos and approval: '+J.rest.url;
   if(J.report)t+='\nFull report: '+J.report;
@@ -1099,12 +1119,11 @@ function whenInfo(){var m=String(J.when||'').match(/(\d+)\/(\d+)\/(\d{4})[ ,]+(\
   return {dow:d.getDay(),day:days[d.getDay()]+' '+mons[d.getMonth()]+' '+d.getDate(),time:h12+':'+mm+' '+ap,ok:true}}
 function cleanN(n){return String(n==null?'':n).replace(/\s+-\s+(?:(?:From|Starting at|Starts at)\s+)?\$\d+(?:\.\d+)?\s*$/i,'').replace(/\s+/g,' ').trim()}
 function hasOwn(){return /^\s*y/i.test(String(J&&J.own||''))}
-function linesText(){return Q.lines.filter(function(l){return String(l.n).trim()&&(l.p!==''&&l.p!=null)}).map(function(l){return '- '+cleanN(l.n)+': '+money(num(l.p)*(l.q?num(l.q):1))}).join('\n')}
 function quoteText(){
   var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,u=J.est&&J.est.url;
   var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?');
-  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is '+money(qCust())+(bTax()?' with tax':'')+'.'+
-   (u?'':'\n'+(linesText()||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')}
+  var names=Q.lines.filter(function(l){return String(l.n).trim()}).map(function(l){return '- '+cleanN(l.n)}).join('\n');
+  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')}
 /* ---------- Florida estimate (customer signs on their phone) ---------- */
 /* In the installed app a link to the estimate page would take over the window with no way back, so it opens in a viewer with Close. */
 var STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
