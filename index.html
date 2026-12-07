@@ -398,6 +398,8 @@ textarea.mout.note::placeholder{color:#7A6A20}
 .rcinfo{display:block;color:var(--muted);margin:-2px 0 2px}
 .rtag{display:block;font-size:.78rem;color:var(--muted);font-weight:600}.rtag.ok{color:var(--g)}
 
+.miss{outline:3px solid #C42B26;outline-offset:-3px;border-radius:4px}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -461,17 +463,18 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
   </div>
   <div id="ti" hidden>
     <div class="panel noprint">
-      <div class="acts" style="margin-top:0"><button type="button" id="bLink" class="pri">Get link</button></div>
+      <div class="estbox" id="iProg" style="margin-top:0"></div>
+      <div class="acts"><button type="button" id="bLink" class="pri">Make report</button><button type="button" id="iMiss" hidden>Show unmarked items</button><a class="btn pri" id="iSms" target="_top" hidden>Text the report</a></div>
       <p class="status" id="state" role="status"></p>
-      <div id="iLinkBox" hidden><div class="meta">Report link (saved on this customer's row)</div><div class="linkline"><a id="iLink" target="_blank" rel="noopener"></a></div><div class="acts"><a class="btn pri" id="iSms" target="_top">Text the report link</a></div></div>
-      <p class="hint">Marks save on their own. Tap Get link to make the PDF, put its link in the sheet, then text it before the pay link.</p>
+      <div id="iLinkBox" hidden><div class="meta">Report link (saved on this customer's row)</div><div class="linkline"><a id="iLink" target="_blank" rel="noopener"></a></div></div>
+      <p class="hint">Marks save on their own. Mark every item, make the report, then send it. If you added recommendations, the same text carries the report and the recommendations estimate.</p>
     </div>
     <div class="panel noprint" id="recPanel">
       <div class="meta" style="margin-top:0">Recommendations for the customer</div>
       <div id="recRows"></div>
       <div class="estbox" id="recEst"></div>
-      <div class="acts"><button type="button" id="recAdd">+ Other recommendation</button><a class="btn pri" id="recSms" target="_top">Text the recommendations</a></div>
-      <p class="hint">Tap a red square on the sheet to pick recommendations. Each one gets its parts added on the Parts tab and is priced at labor x rate plus parts. They go on their own estimate the customer approves on their phone, with matching photos (caption a photo with the item name). Approved work is added to the bill and invoice. Get a new report link after changing them.</p>
+      <div class="acts"><button type="button" id="recAdd">+ Other recommendation</button></div>
+      <p class="hint">Tap a red square on the sheet to pick recommendations. Each one gets its parts added on the Parts tab and is priced at labor x rate plus parts. They go on their own estimate the customer approves on their phone, with matching photos (caption a photo with the item name). Approved work is added to the bill and invoice. They are sent with the report from the button at the top.</p>
     </div>
 <div id="paper" class="sheet">
     <div class="pg pg1">
@@ -663,14 +666,14 @@ function paint(){
   var c={g:0,y:0,r:0};for(var k in S.v){if(k.indexOf('s.')===0&&c[S.v[k]]!=null)c[S.v[k]]++}
   $('sum').innerHTML='Totals:<b class="sg">'+c.g+'</b>okay<b class="sy">'+c.y+'</b>future<b class="sr">'+c.r+'</b>immediate';
   $('jobNo').textContent=J&&J.jobNo?'JOB # '+J.jobNo:'';
-  photosPaint();irPaint()}
+  photosPaint();irPaint();missPaint();insSendDraw()}
 function summary(){var c={g:0,y:0,r:0};for(var k in S.v){if(k.indexOf('s.')===0&&c[S.v[k]]!=null)c[S.v[k]]++}return 'Done '+(S.v['h.date']||'')+' - '+c.r+' urgent, '+c.y+' watch, '+c.g+' ok'}
 function say(m){$('state').textContent=m||''}
 function touch(){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,1500);say('Saving...')}
 async function flush(){
   if(!J||!S)return;if(saving){dirty=true;return}
   saving=true;var ts=J.ts;
-  try{do{dirty=false;await gs('saveInspection',[ts,JSON.stringify({v:S.v,photos:S.photos,recs:S.recs||[]})])}while(dirty);say('Saved')}
+  try{do{dirty=false;await gs('saveInspection',[ts,JSON.stringify({v:S.v,photos:S.photos,recs:S.recs||[],rep:S.rep||''})])}while(dirty);say('Saved')}
   catch(e){say('Could not save: '+errText(e))}
   saving=false}
 $('paper').addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;var v=e.target.value;if(k==='h.vin')v=v.toUpperCase();S.v[k]=v;touch()});
@@ -721,9 +724,33 @@ $('bLink').addEventListener('click',async function(){
   var btn=this;btn.disabled=true;say('Building PDF...');
   try{clearTimeout(saveT);await flush();var f=await makePdf();say('Uploading to Drive...');
     var url=await gs('uploadReport',[J.row,J.ts,f.b64,f.name,summary()]);
-    J.report=url;J.insp=summary();say('Link saved on this customer\'s row in the sheet.');renderInsp()}
+    J.report=url;J.insp=summary();S.rep=repSig();touch();say('Report made and saved on this customer\'s row.');renderInsp()}
   catch(e){say('Could not finish: '+errText(e))}
-  btn.disabled=false});
+  btn.disabled=false;insSendDraw()});
+/* ---------- one way to send the inspection: only when every item is marked and the report matches ---------- */
+var SHOWMISS=false;
+function insKeys(){var o={};document.querySelectorAll('#paper .st button[data-k]').forEach(function(b){o[b.dataset.k]=1});return Object.keys(o)}
+function insMissing(){if(!S)return [];return insKeys().filter(function(k){return !S.v[k]})}
+function repSig(){if(!S)return '';return JSON.stringify({v:Object.keys(S.v).filter(function(k){return k.indexOf('s.')===0}).sort().map(function(k){return k+'='+S.v[k]}),r:recList().map(function(r){return [r.n,r.p,r.d||'',r.refer?1:0]})})}
+function missPaint(){var m={};if(SHOWMISS)insMissing().forEach(function(k){m[k]=1});
+  document.querySelectorAll('#paper .st').forEach(function(st){var b=st.querySelector('button[data-k]'),row=st.closest('.row,.cr')||st;row.classList.toggle('miss',!!(b&&m[b.dataset.k]))});
+  if(SHOWMISS&&!Object.keys(m).length)SHOWMISS=false}
+function reportText(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+J.report+'\nPlease let me know if you have any questions.'}
+function insSendDraw(){if(!J||!S||!$('iProg'))return;
+  var keys=insKeys(),miss=insMissing(),b=$('bLink'),snd=$('iSms'),st=$('iProg'),mb=$('iMiss');
+  var stale=!!(J.report&&S.rep&&S.rep!==repSig()),recs=recList().length>0,needEst=irList().some(function(r){return Number(r.p)>0})&&!(J.rest&&J.rest.url);
+  var ready=!miss.length&&!!J.report&&!stale&&!needEst;
+  b.disabled=miss.length>0;mb.hidden=!miss.length;b.hidden=ready&&!stale;
+  b.textContent=J.report?'Make the report again':'Make report';b.classList.toggle('pri',!ready);
+  st.classList.toggle('ok',ready);
+  st.textContent=miss.length?(keys.length-miss.length)+' of '+keys.length+' items marked. Mark every item before you can make and send the report.':
+    (!J.report?'All '+keys.length+' items marked. Tap Make report.':
+    (stale?'The inspection or recommendations changed after the report was made. Tap Make the report again before sending.':
+    (needEst?'Making the recommendations estimate link...':
+    (recs?'Ready. One text sends the report and the recommendations estimate.':'Ready. No recommendations, so the text sends just the report.'))));
+  snd.hidden=!ready;
+  if(ready){snd.textContent=recs?'Text the report + recommendations':'Text the report';snd.href=sms(J.phone,recs?irText():reportText());snd.dataset.tag=recs?'Recommendations':'Inspection report'}}
+$('iMiss').addEventListener('click',function(){SHOWMISS=true;missPaint();var k=insMissing()[0];if(!k)return;var e=document.querySelector('#paper .st button[data-k="'+k+'"]');if(e)(e.closest('.row,.cr')||e).scrollIntoView({behavior:'smooth',block:'center'})});
 /* ---------- recommendations: tap a red square, pick the work, it gets its own estimate ---------- */
 var REC_CAT={hl:[['Headlight bulb replacement',0.3,[['bulbH','Headlight bulb']]],['Brake light bulb replacement',0.2,[['bulbB','Brake light bulb']]],['Turn signal bulb replacement',0.2,[['bulbT','Turn signal bulb']]]],
  bl:[['Back-up light bulb replacement',0.2,[['bulbR','Back-up light bulb']]]],
@@ -783,8 +810,8 @@ async function recMake(){if(!J||!S||recBusy||recLocked())return;if(!irList().som
   recBusy=false;if(J===j0){recDrawEst();irPaint()}}
 function recDrawEst(){var e=J&&J.rest,b=$('recEst');if(!b)return;b.classList.toggle('ok',!!(e&&e.status==='signed'));
   if(!irList().length){b.textContent='Tap a red square on the inspection to add recommendations.';return}
-  if(!e||!e.url){b.textContent='Recommendations estimate: making the link...';return}
-  b.textContent=e.status==='signed'?'✓ Approved by '+(e.name||'the customer')+': '+((e.approved||[]).join(', ')||'nothing')+' ('+money(e.total)+'). It is added to the bill and invoice.':(e.status==='changed'?'Recommendations changed after approval. The customer needs to approve again.':'Recommendations estimate link is in the text below. Not approved yet.')}
+  if(!e||!e.url){b.textContent='Recommendations estimate: making the link...';insSendDraw();return}
+  b.textContent=e.status==='signed'?'✓ Approved by '+(e.name||'the customer')+': '+((e.approved||[]).join(', ')||'nothing')+' ('+money(e.total)+'). It is added to the bill and invoice.':(e.status==='changed'?'Recommendations changed after approval. The customer needs to approve again.':'Recommendations estimate is ready. Not approved yet. It goes out with the report from the button at the top.')}
 function irText(){var L=recList();if(!L.length)return '';var pr=L.filter(function(r){return !r.refer}),rf=L.filter(function(r){return r.refer});
   var t='Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. During today’s inspection of your '+(ymm(J)||'vehicle')+', I found '+(L.length>1?'a few items':'an item')+' that need'+(L.length>1?'':'s')+' attention:\n'+
     pr.map(function(r){return '- '+String(r.n).trim()+(Number(r.p)>0?': '+money(r.p):'')+(String(r.d||'').trim()?' ('+String(r.d).trim()+')':'')}).join('\n');
@@ -806,7 +833,7 @@ function irPaint(){
     irPhotos(r.n).forEach(function(ph){var im=document.createElement('img');im.alt=ph.cap||'Photo';if(PH[ph.id])im.src=PH[ph.id];else im.hidden=true;var w=el('div','recimg');w.appendChild(im);d.appendChild(w)});
     p.appendChild(d)});
   if(ch){touch();recSync()}
-  irMarks();recDrawEst();var t=irText();$('recSms').href=t?sms(J.phone,t):'#';$('recSms').hidden=!t}
+  irMarks();recDrawEst();insSendDraw()}
 function irDraw(){
   var box=$('recRows');box.innerHTML='';if(!S)return;var lock=recLocked();
   if(!S.recs.length)box.appendChild(el('div','emp','None yet. Tap a red square on the inspection sheet to pick recommendations.'));
@@ -875,9 +902,9 @@ function payLinks(){
   $('pRev').href=sms(J.phone,'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care. If you were happy with the service, would you take a moment to leave us a review?'+(CFG.review?' '+CFG.review:'')+' Your feedback helps a small local business grow.');
   $('pHint').hidden=!!((CFG.square||payUrl())&&CFG.review);$('pLink').hidden=!!payUrl();autoPayLink();autoInv()}
 function renderInsp(){
-  var has=!!J.report;$('iLinkBox').hidden=!has;
-  if(has){var a=$('iLink');a.textContent=J.report;a.href=J.report;
-    $('iSms').href=sms(J.phone,'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+J.report+'\nPlease let me know if you have any questions.')}}
+  var has=!!J.report;$('iLinkBox').hidden=!has;$('iSms').hidden=true;SHOWMISS=false;
+  if(has){var a=$('iLink');a.textContent=J.report;a.href=J.report}
+  insSendDraw()}
 async function openJob(j){
   if(xT)xFlush();if(mT)mFlush();
   J=j;S=null;show('job');
@@ -1431,7 +1458,7 @@ async function loadMsgs(){
     M.loaded=true;mDraw();payVis();if(early.length)mAuto()}catch(e){if(J===j0)$('mMsg').textContent=errText(e)}}
 $('mReply').addEventListener('click',function(){mAdd('in',$('mIn').value);$('mIn').value=''});
 $('mNote').addEventListener('click',function(){mAdd('note',$('mIn').value);$('mIn').value=''});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['recSms','Recommendations'],['tSms','']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['tSms','']].forEach(function(p){
   $(p[0]).addEventListener('click',function(){
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';
     try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(e){}
@@ -1486,7 +1513,7 @@ $('twGo').addEventListener('click',async function(){var b=this;b.disabled=true;$
     if(typeof renderNext==='function')renderNext()}
   catch(e){$('twErr').textContent=errText(e)}b.disabled=false});
 $('twPhone').addEventListener('click',function(){mAdd('sent',$('twMsg').value,twTag);twClose()});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['recSms','Recommendations'],['tSms','']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['tSms','']].forEach(function(p){
   $(p[0]).addEventListener('click',function(e){if(!twOn())return;e.preventDefault();e.stopImmediatePropagation();
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(x){}
     twOpen(t,p[1],p[0])},true)});
