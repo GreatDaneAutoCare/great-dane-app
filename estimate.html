@@ -91,7 +91,7 @@ function draw(){
   h+='<tr class="sub"><td>Sales tax</td><td class="r">'+(E.taxIncluded?'Included':money(E.tax))+'</td></tr>';
   h+='<tr class="sub"><td>Charge for this estimate</td><td class="r">'+esc(E.estCharge||'Free')+'</td></tr>';
   h+='<tr class="tot"><td>Estimated total</td><td class="r">'+money(E.total)+'</td></tr></table>';
-  h+='<p class="terms">Flat rate · '+esc(E.guarantee||'No guarantee')+' · No storage charges · Proposed completion: '+esc(prettyDate(E.when)||'to be scheduled')+'</p>';
+  h+='<p class="terms">Flat rate · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges · Proposed completion: '+esc(prettyDate(E.when)||'to be scheduled')+'</p>';
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
@@ -104,7 +104,7 @@ function form(){
     '<p>Please read carefully, check one of the statements below, and sign:</p>'+
     '<p>I understand that, under state law, I am entitled to a written estimate if my final bill will exceed $150.</p>'+
     '<label class="opt"><input type="radio" name="ch" value="A"><span>I request a written estimate.</span></label>'+
-    '<label class="opt"><input type="radio" name="ch" value="B"><span>I do not request a written estimate as long as the repair costs do not exceed <span class="cap">$<input id="fCap" type="number" inputmode="decimal" min="1" step="1" aria-label="Most the repair may cost"></span>. The shop may not exceed this amount without my written or oral approval.</span></label>'+
+    '<label class="opt"><input type="radio" name="ch" value="B"><span>I do not request a written estimate as long as the repair costs do not exceed <span class="cap">$<input id="fCap" type="number" inputmode="decimal" min="1" step="1" value="'+Math.ceil(E.total)+'" aria-label="Most the repair may cost"></span>. The shop may not exceed this amount without my written or oral approval.</span></label>'+
     '<label class="opt"><input type="radio" name="ch" value="C"><span>I do not request a written estimate.</span></label></div>'}
   h+='<h2>Sign to approve</h2><label class="f" for="fName">Your full name</label><input id="fName" type="text" autocomplete="name" autocapitalize="words">';
   h+='<label class="f">Sign with your finger</label><div class="pad"><canvas id="pad" aria-label="Signature box"></canvas><span id="padHint">Sign here</span></div><div class="row"><button type="button" id="clr">Clear</button></div>';
