@@ -117,7 +117,7 @@ function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('fee
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
   h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option value="Card or pay link">Card</option><option value="Cash">Cash</option></select>';
-  h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option><option>Save them for my inspection</option></select>';
+  h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option></select>';
   if(over){h+='<div id="ntc"'+(E.total>150?'':' hidden')+'><h2>Florida estimate notice</h2><div class="notice" role="group" aria-label="Florida written estimate notice">'+
     '<p>Please read carefully, check one of the statements below, and sign:</p>'+
     '<p>I understand that, under state law, I am entitled to a written estimate if my final bill will exceed $150.</p>'+
