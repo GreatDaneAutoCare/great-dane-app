@@ -389,6 +389,15 @@ textarea.mout.note::placeholder{color:#7A6A20}
 
 .lnk{border:0;background:none;color:var(--accent);font:600 .85rem var(--body);padding:0;min-height:0;text-decoration:underline;cursor:pointer}
 
+.rclist{max-height:55vh;overflow:auto;margin:8px 0}
+.rcrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.rct{min-width:0}.rct b{display:block}.rct small{color:var(--muted)}
+.rcrow button{flex:none}
+.rccust{display:grid;grid-template-columns:1fr 70px auto;gap:6px;margin-top:8px}
+.rccust input{width:100%;min-width:0;padding:9px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.rcinfo{display:block;color:var(--muted);margin:-2px 0 2px}
+.rtag{display:block;font-size:.78rem;color:var(--muted);font-weight:600}.rtag.ok{color:var(--g)}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -460,9 +469,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="panel noprint" id="recPanel">
       <div class="meta" style="margin-top:0">Recommendations for the customer</div>
       <div id="recRows"></div>
-      <div class="acts"><select id="recPick" aria-label="Add a recommendation"></select><button type="button" id="recAdd">+ Add</button></div>
-      <div class="acts"><a class="btn pri" id="recSms" target="_top">Text the recommendations</a></div>
-      <p class="hint">These show on the report under Recommended work with your price. Photos whose caption matches a recommendation are linked in the text. Tap Add to quote when the customer says yes. Get a new report link after changing them.</p>
+      <div class="estbox" id="recEst"></div>
+      <div class="acts"><button type="button" id="recAdd">+ Other recommendation</button><a class="btn pri" id="recSms" target="_top">Text the recommendations</a></div>
+      <p class="hint">Tap a red square on the sheet to pick recommendations. Each one gets its parts added on the Parts tab and is priced at labor x rate plus parts. They go on their own estimate the customer approves on their phone, with matching photos (caption a photo with the item name). Approved work is added to the bill and invoice. Get a new report link after changing them.</p>
     </div>
 <div id="paper" class="sheet">
     <div class="pg pg1">
@@ -507,7 +516,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="ar2"><div><label for="pOdo">Odometer</label><input id="pOdo" type="text" inputmode="numeric" data-x="odo" autocomplete="off"></div><div><label for="pTag">License plate</label><input id="pTag" type="text" data-x="tag" autocomplete="off" autocapitalize="characters"></div></div>
     <div class="acts"><button type="button" id="pInv">Make invoice</button><a class="btn" id="pInvL" target="_blank" rel="noopener" hidden>View invoice</a></div>
     <p class="hint" id="pInvInfo"></p>
-    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link</button><button type="button" id="pSave" hidden>Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
+    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link + invoice</button><button type="button" id="pSave" hidden>Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
     <p class="hint" id="pLinkInfo"></p>
     <p class="hint" id="pHint" hidden></p>
   </div>
@@ -667,7 +676,7 @@ async function flush(){
 $('paper').addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k)return;var v=e.target.value;if(k==='h.vin')v=v.toUpperCase();S.v[k]=v;touch()});
 $('paper').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.s){var k=b.dataset.k;if(S.v[k]===b.dataset.s)delete S.v[k];else S.v[k]=b.dataset.s;paint();touch();return}
+  if(b.dataset.s){var k=b.dataset.k;if(S.v[k]===b.dataset.s)delete S.v[k];else S.v[k]=b.dataset.s;paint();touch();if(S.v[k]==='r')recSheet(k,areaLabel(k));return}
   if(b.dataset.f){var f=b.dataset.f;if(S.v[f]==='1')delete S.v[f];else S.v[f]='1';paint();touch();return}
   if(b.dataset.all){var blk=b.closest('.blk');blk.querySelectorAll('.st button.bg').forEach(function(x){if(!S.v[x.dataset.k])S.v[x.dataset.k]='g'});paint();touch();return}
   if(b.dataset.px!=null){S.photos.splice(+b.dataset.px,1);paint();touch()}});
@@ -715,49 +724,108 @@ $('bLink').addEventListener('click',async function(){
     J.report=url;J.insp=summary();say('Link saved on this customer\'s row in the sheet.');renderInsp()}
   catch(e){say('Could not finish: '+errText(e))}
   btn.disabled=false});
-/* ---------- recommendations ---------- */
-var REC_PICKS=['Cabin air filter','Engine air filter','Wiper blades','Bulbs','Battery','Brake pads','Brake pads and rotors','Tire rotation','Alignment check','Wheel balance','Spark plugs','Belt','Hose'];
-function irList(){return (S&&S.recs||[]).filter(function(r){return String(r.n||'').trim()})}
-function irText(){var L=irList();if(!L.length)return '';
-  return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. While working on your '+(ymm(J)||'vehicle')+' I noticed a few things worth looking at:\n'+
-   L.map(function(r){var ln='- '+String(r.n).trim()+(String(r.d||'').trim()?': '+String(r.d).trim():'')+(irPrice(r)?' - '+irPrice(r):'');
-     irPhotos(r.n).forEach(function(ph){if(PHURL[ph.id])ln+='\n  Photo: '+PHURL[ph.id]});return ln}).join('\n')+
-   '\nNothing is done or billed unless you approve it. Reply here if you would like any of these done.'}
+/* ---------- recommendations: tap a red square, pick the work, it gets its own estimate ---------- */
+var REC_CAT={hl:[['Headlight bulb replacement',0.3,[['bulbH','Headlight bulb']]],['Brake light bulb replacement',0.2,[['bulbB','Brake light bulb']]],['Turn signal bulb replacement',0.2,[['bulbT','Turn signal bulb']]]],
+ bl:[['Back-up light bulb replacement',0.2,[['bulbR','Back-up light bulb']]]],
+ ww:[['Wiper blades',0.2,[['wipers','Wiper blades']]],['Rear wiper blade',0.1,[['rwiper','Rear wiper blade']]]],
+ wc:[['Windshield repair (refer to a glass shop)',0]],mg:[['Mirror or glass repair (refer to a shop)',0]],hn:[['Horn repair (refer to a shop)',0]],
+ fc:[['Fuel cap replacement',0.1,[['fcap','Fuel cap']]]],cf:[['Cabin air filter',0.2,[['cabin','Cabin air filter']]]],
+ dw:[['Warning light diagnosis (refer to a shop)',0]],sh:[['Shocks and struts (refer to a shop)',0]],st:[['Steering and suspension repair (refer to a shop)',0]],
+ ex:[['Exhaust repair (refer to a shop)',0]],ol:[['Oil leak repair (refer to a shop)',0]],bh:[['Brake hose or line repair (refer to a shop)',0]],
+ cv:[['CV axle or boot repair (refer to a shop)',0]],tl:[['Fluid leak repair (refer to a shop)',0]],
+ fl:[['Coolant drain and fill',1,[['coolant','Coolant']]],['Power steering fluid exchange',0.5,[['psf','Power steering fluid']]]],
+ af:[['Engine air filter',0.2,[['air','Engine air filter']]]],db:[['Serpentine belt replacement',0.6,[['belt','Serpentine belt']]]],
+ ch:[['Hose replacement',0.8,[['hose','Hose']]]],rc:[['Radiator or condenser repair (refer to a shop)',0]],
+ cr:[['Coolant drain and fill',1,[['coolant','Coolant']]]],bf:[['Brake fluid flush',0.8,[['bfluid','Brake fluid']]]],
+ bt:[['Battery terminal cleaning',0.3,[]],['Battery terminal replacement',0.4,[['term','Battery terminal']]]],
+ bc:[['Battery replacement',0.5,[['battery','Battery']]]]};
+function recsFor(k){k=String(k||'').replace(/^s\./,'');var m=k.match(/^(LF|RF|LR|RR)([btw])$/);
+  if(m){var fr=m[1][1]==='F'?'Front':'Rear',ax=fr.toLowerCase();
+    if(m[2]==='b')return [[fr+' brake pads',1,[[ax+'pads',fr+' brake pads']]],[fr+' brake pads and rotors',1.5,[[ax+'pads',fr+' brake pads'],[ax+'rotors',fr+' brake rotors']]]];
+    if(m[2]==='t')return [['Tire rotation',0.5,[]],['Tire replacement (refer to a tire shop)',0]];
+    return [['Tire rotation',0.5,[]],['Wheel alignment (refer to a shop)',0]]}
+  return REC_CAT[k]||[]}
+function areaLabel(k){k=String(k||'').replace(/^s\./,'');var m=k.match(/^(LF|RF|LR|RR)([btw])$/);
+  if(m){var c=CORN.filter(function(x){return x[0]===m[1]})[0];return (c?tcase(c[1].toLowerCase()):m[1])+' '+({b:'brake',t:'tire',w:'tire wear'})[m[2]]}
+  var f='';LEFT.forEach(function(g){g[1].forEach(function(it){if(it[0]===k)f=it[1]})});return f||({bt:'Battery terminals and cables',bc:'Battery condition'})[k]||''}
+function recInfo(c){var n=c[0],h=Number(c[1])||0,refer=!h&&/refer/i.test(n),it=(PRICES||[]).filter(function(p){return cleanN(p.n).toLowerCase()===n.toLowerCase()})[0];
+  if(it&&it.h>0)h=Number(it.h);var fixed=it&&!(it.h>0)&&it.p!==''&&it.p!=null?Number(it.p):'';
+  return {h:fixed!==''?0:h,p:refer?'':(fixed!==''?fixed:(h>0?r2(h*laborRate()):'')),refer:refer,fixed:fixed!==''}}
+function recList(){return (S&&S.recs||[]).filter(function(r){return String(r.n||'').trim()})}
+function irList(){return recList().filter(function(r){return !r.refer})}
+function recLocked(){return !!(J&&J.rest&&J.rest.status==='signed')}
+function recOk(name){var a=J&&J.rest&&J.rest.status==='signed'&&J.rest.approved;return !!(a&&a.indexOf(String(name||'').trim())>=0)}
+function recAddItem(c,k){if(!S)return;if(S.recs.some(function(r){return r.n===c[0]}))return;var inf=recInfo(c);
+  S.recs.push({n:c[0],d:'',area:k||'',h:inf.h||'',p:inf.p,pc:0,refer:inf.refer?1:0,parts:c[2]||null});
+  recRepriceSave(true);if(typeof XREADY!=='undefined'&&XREADY&&!$('tx').hidden)xDraw()}
+function recSheet(k,title){var list=recsFor(k),o=el('div','twsheet'),b=el('div','twbox');o.appendChild(b);o.setAttribute('role','dialog');
+  b.appendChild(el('h3','',title?'Recommend for: '+title:'Add a recommendation'));var lst=el('div','rclist');b.appendChild(lst);
+  function draw(){lst.innerHTML='';
+    list.forEach(function(c){var inf=recInfo(c),has=S.recs.some(function(r){return r.n===c[0]});var r=el('div','rcrow'),t=el('div','rct');t.appendChild(el('b','',c[0]));
+      t.appendChild(el('small','',inf.refer?'Refer out. No charge from you.':(inf.fixed?money(inf.p)+' fixed price':inf.h+' hr x '+money(laborRate())+' = '+money(r2(inf.h*laborRate()))+' labor + parts')));r.appendChild(t);
+      var bt=el('button',has?'':'pri',has?'Added':'Add');bt.type='button';bt.disabled=has;bt.addEventListener('click',function(){recAddItem(c,k);draw()});r.appendChild(bt);lst.appendChild(r)});
+    if(!list.length)lst.appendChild(el('p','hint','No preset recommendations for this item. Add your own below.'))}
+  draw();
+  var cw=el('div','rccust'),cn=el('input'),ch=el('input'),ca=el('button','','Add');cn.type='text';cn.placeholder='Other recommendation';cn.setAttribute('aria-label','Other recommendation');
+  ch.type='number';ch.inputMode='decimal';ch.step='0.1';ch.placeholder='Hrs';ch.setAttribute('aria-label','Labor hours');ca.type='button';
+  ca.addEventListener('click',function(){var n=cn.value.trim();if(!n)return;recAddItem([n,Number(ch.value)||0,null],k);cn.value='';ch.value='';draw()});
+  cw.appendChild(cn);cw.appendChild(ch);cw.appendChild(ca);b.appendChild(cw);
+  var ac=el('div','acts'),cl=el('button','pri','Done');cl.type='button';cl.addEventListener('click',function(){o.remove()});ac.appendChild(cl);b.appendChild(ac);
+  o.addEventListener('click',function(e){if(e.target===o)o.remove()});document.body.appendChild(o)}
+function recReprice(){if(!S||recLocked())return false;var P=partsBySvc(),ch=false,rate=laborRate();
+  S.recs.forEach(function(r){if(r.refer||!(r.h>0)||r.man)return;var pc=r2(P.map[cleanN(r.n).toLowerCase()]||0),p=r2(r.h*rate+pc);if(r.pc!==pc||r.p!==p){r.pc=pc;r.p=p;ch=true}});return ch}
+function recRepriceSave(force){if(recReprice()||force){irDraw();irPaint();touch();recSync()}}
+var recT=null,recBusy=false;
+function recSync(){clearTimeout(recT);recT=setTimeout(recMake,2500)}
+async function recMake(){if(!J||!S||recBusy||recLocked())return;if(!irList().some(function(r){return Number(r.p)>0})){recDrawEst();return}
+  recBusy=true;var j0=J;try{clearTimeout(saveT);await flush();var r=await gs('makeEstimate',[j0.row,j0.ts,'rec']);if(r)j0.rest=Object.assign({},r.status==='signed'&&j0.rest?j0.rest:{},r)}
+  catch(e){if(J===j0)$('recEst').textContent='Could not make the recommendations estimate: '+errText(e)}
+  recBusy=false;if(J===j0){recDrawEst();irPaint()}}
+function recDrawEst(){var e=J&&J.rest,b=$('recEst');if(!b)return;b.classList.toggle('ok',!!(e&&e.status==='signed'));
+  if(!irList().length){b.textContent='Tap a red square on the inspection to add recommendations.';return}
+  if(!e||!e.url){b.textContent='Recommendations estimate: making the link...';return}
+  b.textContent=e.status==='signed'?'✓ Approved by '+(e.name||'the customer')+': '+((e.approved||[]).join(', ')||'nothing')+' ('+money(e.total)+'). It is added to the bill and invoice.':(e.status==='changed'?'Recommendations changed after approval. The customer needs to approve again.':'Recommendations estimate link is in the text below. Not approved yet.')}
+function irText(){var L=recList();if(!L.length)return '';var pr=L.filter(function(r){return !r.refer}),rf=L.filter(function(r){return r.refer});
+  var t='Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. During today’s inspection of your '+(ymm(J)||'vehicle')+', I found '+(L.length>1?'a few items':'an item')+' that need'+(L.length>1?'':'s')+' attention:\n'+
+    pr.map(function(r){return '- '+String(r.n).trim()+(Number(r.p)>0?': '+money(r.p):'')+(String(r.d||'').trim()?' ('+String(r.d).trim()+')':'')}).join('\n');
+  if(rf.length)t+=(pr.length?'\n':'')+'I also recommend having a repair shop look at: '+rf.map(function(r){return String(r.n).replace(/\s*\(refer[^)]*\)\s*/i,'').trim().toLowerCase()}).join(', ')+'.';
+  if(J.rest&&J.rest.url&&pr.length)t+='\nYou can see the photos, choose the work you would like done, and approve it here: '+J.rest.url;
+  if(J.report)t+='\nYour full inspection report: '+J.report;
+  return t+'\nNothing additional is done or billed without your approval. Please let me know if you have any questions.'}
 var PHURL={},PHURLp={};
 function irPrice(r){var v=r&&r.p;return v===''||v==null||isNaN(Number(v))||Number(v)<=0?'':money(v)}
-function irLinks(){var need=[];irList().forEach(function(r){irPhotos(r.n).forEach(function(ph){if(!PHURL[ph.id]&&!PHURLp[ph.id]){PHURLp[ph.id]=1;need.push(ph.id)}})});
-  if(!need.length)return;gs('photoLinks',[need]).then(function(m){Object.keys(m||{}).forEach(function(k){PHURL[k]=m[k]});irPaint()}).catch(function(){need.forEach(function(k){delete PHURLp[k]})})}
+function irLinks(){}
 function irNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function irPhotos(name){var n=irNorm(name);if(n.length<3||!S)return [];
   return S.photos.filter(function(ph){var c=irNorm(ph.cap);return c.length>=3&&(c===n||c.indexOf(n)>=0||n.indexOf(c)>=0)})}
 function irPaint(){
-  if(!S)return;var L=irList(),b=$('recBlk'),p=$('recPaper');if(!b||!p)return;
+  if(!S)return;var L=recList(),b=$('recBlk'),p=$('recPaper');if(!b||!p)return;
   b.hidden=!L.length;p.innerHTML='';
-  L.forEach(function(r){var d=el('div','',String.fromCharCode(8226)+' '+String(r.n).trim()+(String(r.d||'').trim()?' - '+String(r.d).trim():'')+(irPrice(r)?'  ('+irPrice(r)+')':''));
+  var ch=false;L.forEach(function(r){var ids=irPhotos(r.n).map(function(ph){return ph.id});if(JSON.stringify(ids)!==JSON.stringify(r.ph||[])){r.ph=ids;ch=true}
+    var d=el('div','',String.fromCharCode(8226)+' '+String(r.n).trim()+(String(r.d||'').trim()?' - '+String(r.d).trim():'')+(irPrice(r)?'  ('+irPrice(r)+')':''));
     irPhotos(r.n).forEach(function(ph){var im=document.createElement('img');im.alt=ph.cap||'Photo';if(PH[ph.id])im.src=PH[ph.id];else im.hidden=true;var w=el('div','recimg');w.appendChild(im);d.appendChild(w)});
     p.appendChild(d)});
-  irMarks();irLinks();var t=irText();$('recSms').href=t?sms(J.phone,t):'#';$('recSms').hidden=!t}
+  if(ch){touch();recSync()}
+  irMarks();recDrawEst();var t=irText();$('recSms').href=t?sms(J.phone,t):'#';$('recSms').hidden=!t}
 function irDraw(){
-  var box=$('recRows');box.innerHTML='';if(!S)return;
-  if(!S.recs.length)box.appendChild(el('div','emp','None yet. Pick one below or tap Add.'));
+  var box=$('recRows');box.innerHTML='';if(!S)return;var lock=recLocked();
+  if(!S.recs.length)box.appendChild(el('div','emp','None yet. Tap a red square on the inspection sheet to pick recommendations.'));
   S.recs.forEach(function(r,i){
-    var row=el('div','qline'),n=el('input'),pr=el('input'),d=el('input'),x=el('button','qx','\u00d7');
-    pr.type='number';pr.inputMode='decimal';pr.placeholder='$';pr.value=r.p===''||r.p==null?'':r.p;pr.setAttribute('aria-label','Recommendation price');
-    pr.addEventListener('input',function(){r.p=pr.value===''?'':Number(pr.value);irPaint();touch()});
-    n.type='text';n.value=r.n||'';n.placeholder='Item';d.type='text';d.value=r.d||'';d.placeholder='Why (short)';
-    x.type='button';x.setAttribute('aria-label','Remove recommendation');
-    n.addEventListener('input',function(){r.n=n.value;irPaint();touch()});
-    d.addEventListener('input',function(){r.d=d.value;irPaint();touch()});
-    x.addEventListener('click',function(){S.recs.splice(i,1);irDraw();irPaint();touch()});
+    var row=el('div','qline'),n=el('input'),pr=el('input'),d=el('input'),x=el('button','qx','×');
+    n.type='text';n.value=r.n||'';n.setAttribute('aria-label','Recommendation');
+    pr.type='number';pr.inputMode='decimal';pr.placeholder=r.refer?'Refer':'$';pr.value=r.refer||r.p===''||r.p==null?'':r.p;pr.disabled=!!r.refer||lock;pr.setAttribute('aria-label','Recommendation price');
+    pr.addEventListener('input',function(){r.p=pr.value===''?'':Number(pr.value);if(r.h>0)r.man=1;irPaint();touch();recSync()});
+    d.type='text';d.value=r.d||'';d.placeholder='Why (short, the customer sees this)';d.setAttribute('aria-label','Why');
+    x.type='button';x.setAttribute('aria-label','Remove recommendation');x.disabled=lock;
+    n.addEventListener('input',function(){r.n=n.value;irPaint();touch();recSync()});
+    d.addEventListener('input',function(){r.d=d.value;irPaint();touch();recSync()});
+    x.addEventListener('click',function(){S.recs.splice(i,1);irDraw();irPaint();touch();recSync();if(XREADY&&!$('tx').hidden)xDraw()});
     row.appendChild(n);row.appendChild(pr);row.appendChild(x);box.appendChild(row);
-    var r2=el('div','acts');r2.style.marginTop='4px';r2.appendChild(d);
-    var np=irPhotos(r.n).length;if(np){var hn=el('small','irn',np+(np>1?' photos':' photo')+' attached from captions');hn.style.cssText='flex:1 0 100%;color:var(--muted)';r2.appendChild(hn)}
-    var q=el('button','',r.q?'On the quote':'Add to quote');q.type='button';q.disabled=!!r.q;
-    q.addEventListener('click',function(){if(!String(r.n||'').trim())return;Q.lines.push({n:String(r.n).trim(),p:(r.p===''||r.p==null?'':Number(r.p)),f:false});r.q=1;qDraw();qAuto();irDraw();touch()});
-    r2.appendChild(q);box.appendChild(r2)})}
-(function(){var s=$('recPick');var o=el('option','','Add a recommendation...');o.value='';s.appendChild(o);REC_PICKS.forEach(function(n){var o=el('option','',n);o.value=n;s.appendChild(o)})})();
-$('recPick').addEventListener('change',function(){if(!this.value||!S)return;S.recs.push({n:this.value,d:''});this.value='';irDraw();irPaint();touch()});
-$('recAdd').addEventListener('click',function(){if(!S)return;S.recs.push({n:'',d:''});irDraw();irPaint();touch();var ins=$('recRows').querySelectorAll('input');var l=ins[ins.length-2];if(l)l.focus()});
+    var info=r.refer?'Refer out. Listed for the customer with no price.':(r.h>0&&!r.man?r.h+' hr x '+money(laborRate())+' = '+money(r2(r.h*laborRate()))+' labor + parts '+(Number(r.pc)>0?money(r.pc):'(price them on the Parts tab)'):(r.man?'You typed this price.':'Fixed price.'));
+    var sm=el('small','rcinfo',info);if(r.man&&r.h>0){var ub=el('button','lnk','Use labor + parts');ub.type='button';ub.addEventListener('click',function(){delete r.man;recRepriceSave(true)});sm.appendChild(document.createTextNode(' '));sm.appendChild(ub)}
+    var np=irPhotos(r.n).length;if(np)sm.appendChild(document.createTextNode(' '+np+(np>1?' photos':' photo')+' attached (caption matches).'));
+    box.appendChild(sm);var r2w=el('div','acts');r2w.style.marginTop='4px';r2w.appendChild(d);box.appendChild(r2w)})}
+$('recAdd').addEventListener('click',function(){if(S)recSheet('',null)});
 /* ---------- views ---------- */
 function show(v){$('vList').hidden=v!=='list';$('vJob').hidden=v!=='job';$('vPrices').hidden=v!=='prices';$('vRem').hidden=v!=='rem';$('vSched').hidden=v!=='sched';
   $('bnav').hidden=v==='job';document.body.classList.toggle('injob',v==='job');
@@ -793,7 +861,7 @@ async function loadJobs(){
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
-function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care! Your total for this service is '+money(tot)+'.'+((payUrl()||CFG.square)?' You can pay securely here: '+(payUrl()||CFG.square):'')+(invUrl()?' Your invoice: '+invUrl():'')}
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', thank you for choosing Great Dane Auto Care. Your total for today\u2019s service is '+money(tot)+'.'+(invUrl()?'\nYour invoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nYou can pay securely by card here: '+(payUrl()||CFG.square):'')+'\nPlease let me know if you have any questions.'}
 function invUrl(){var t=amt();return J&&J.inv&&J.inv.url&&Math.abs(Number(J.inv.amt)-t)<0.005?J.inv.url:''}
 function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pInv').hidden=!!u;if(u)a.href=u;
   i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'The amount changed since the invoice was made. Tap Make invoice again.':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
@@ -804,12 +872,12 @@ function payLinks(){
   if(J.pay&&J.pay.url){inf.textContent=payUrl()?('Pay link ready for '+money(J.pay.amt)+'. It goes in the bill text.'):('The amount changed since the pay link was made for '+money(J.pay.amt)+'. Tap Make pay link again.')}
   else inf.textContent=CFG.square?'No exact pay link yet. Tap Make pay link, or the bill uses your any-amount Square link.':'No pay link yet. Tap Make pay link before texting the bill.';
   $('pBill').href=sms(J.phone,billText());invDraw();
-  $('pRev').href=sms(J.phone,'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care! If you were happy with the service, would you leave us a quick review?'+(CFG.review?' '+CFG.review:'')+' It helps a small local business a lot.');
+  $('pRev').href=sms(J.phone,'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care. If you were happy with the service, would you take a moment to leave us a review?'+(CFG.review?' '+CFG.review:'')+' Your feedback helps a small local business grow.');
   $('pHint').hidden=!!((CFG.square||payUrl())&&CFG.review);$('pLink').hidden=!!payUrl();autoPayLink();autoInv()}
 function renderInsp(){
   var has=!!J.report;$('iLinkBox').hidden=!has;
   if(has){var a=$('iLink');a.textContent=J.report;a.href=J.report;
-    $('iSms').href=sms(J.phone,'Hi '+first(J.name)+', here is your vehicle\u2019s inspection report: '+J.report)}}
+    $('iSms').href=sms(J.phone,'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+J.report+'\nPlease let me know if you have any questions.')}}
 async function openJob(j){
   if(xT)xFlush();if(mT)mFlush();
   J=j;S=null;show('job');
@@ -862,7 +930,7 @@ function renderRem(){var box=$('remList');box.innerHTML='';var by={},now=new Dat
   list.forEach(function(x){var j=x.j,c=el('div','card rem');
     var l1=el('div','l1');l1.appendChild(el('span','cn',j.name));l1.appendChild(el('span','chip '+(x.left<=0?'st-bill':'st-quoted'),x.left<=0?'Due now':'Due in '+x.left+' days'));c.appendChild(l1);
     c.appendChild(el('small','cv',ymm(j)+'  \u00b7  last oil change '+x.d.toLocaleDateString()));
-    var t='Hi '+first(j.name)+', it\u2019s Dane with Great Dane Auto Care. Your '+(ymm(j)||'vehicle')+' is coming due for its next oil change. Want me to come by? '+(CFG.book?'Book here: '+CFG.book:'Just reply with a day that works.');
+    var t='Hi '+first(j.name)+', this is Dane with Great Dane Auto Care. Your '+(ymm(j)||'vehicle')+' is coming due for its next oil change. I would be glad to take care of it at your home or work. '+(CFG.book?'You can book a time here: '+CFG.book:'Just reply with a day that works for you.');
     var a=el('a','btn pri','Text reminder');a.href=sms(j.phone,t);a.target='_top';var r=el('div','acts');r.appendChild(a);c.appendChild(r);box.appendChild(c)})}
 ['q','i','p','t','x','m'].forEach(function(k){$('b'+k).addEventListener('click',function(){tab(k)})});
 $('search').addEventListener('input',renderList);
@@ -998,11 +1066,11 @@ function cleanN(n){return String(n==null?'':n).replace(/\s+-\s+(?:(?:From|Starti
 function hasOwn(){return /^\s*y/i.test(String(J&&J.own||''))}
 function linesText(){return Q.lines.filter(function(l){return String(l.n).trim()&&(l.p!==''&&l.p!=null)}).map(function(l){return '- '+cleanN(l.n)+': '+money(num(l.p)*(l.q?num(l.q):1))}).join('\n')}
 function quoteText(){
-  var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,sched=ap?'I have you down for '+ap.day+' at '+ap.time+'. Does that work for you? ':(!w?'What day and time work best for you? ':'You mentioned '+w.day+' at '+w.time+'. Does that work for you? ');
+  var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,sched=ap?'I have you scheduled for '+ap.day+' at '+ap.time+'. Does that still work for you? ':(!w?'What day and time work best for you? ':'You requested '+w.day+' at '+w.time+'. Does that still work for you? ');
   var tot=qTotal();
-  return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Thanks for reaching out! Here is your quote'+(ymm(J)?' for the '+ymm(J):'')+':\n'+
-   (linesText()||'(add your quote lines)')+'\nTotal: '+money(tot)+'. We come to you.\n'+sched+
-   'Every visit includes a free multi-point inspection, fluid top-off and tire fill-up. Payment is due when the work is finished. Digital payment is preferred, and cash is fine.'+(J.est&&J.est.url?'\nPlease review and sign your estimate here: '+J.est.url:'')+'\nReply here with any questions.'}
+  return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Thank you for reaching out. Here is your quote'+(ymm(J)?' for your '+ymm(J):'')+':\n'+
+   (linesText()||'(add your quote lines)')+'\nTotal: '+money(tot)+', and we come to you.\n'+sched+
+   'Every visit includes a complimentary multi-point inspection, fluid top-off and tire fill. Payment is due when the work is complete; card or cash is accepted.'+(J.est&&J.est.url?'\nPlease review and sign your estimate here: '+J.est.url:'')+'\nPlease let me know if you have any questions.'}
 /* ---------- Florida estimate (customer signs on their phone) ---------- */
 /* In the installed app a link to the estimate page would take over the window with no way back, so it opens in a viewer with Close. */
 var STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -1062,9 +1130,10 @@ $('pMethod').addEventListener('change',function(){X.pm=this.value;xAuto();profit
 function billSent(){return M.log.some(function(e){return e.s==='Bill'})}
 function sentWhen(f){var e=M.log.filter(function(x){return x.k==='sent'&&f(x)}).pop();return e?mFmt(e.t):''}
 function reviewSent(){return sentWhen(function(e){return e.s==='Review request'||(CFG.review&&String(e.x).indexOf(CFG.review)>=0)})}
-function billWhen(){return sentWhen(function(e){return e.s==='Bill'||/your total for this service/i.test(String(e.x))})}
+function billWhen(){return sentWhen(function(e){return e.s==='Bill'||/your total for (this|today)/i.test(String(e.x))})}
 function payVis(){$('pRev').hidden=!billSent();if(typeof renderNext==='function')renderNext()}
-function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=qTotal();if(t>0){p.value=String(Math.round(t*100)/100)}payLinks();payProfit();if($('pPaid').checked&&typeof payAuto==='function'&&p.dataset.sync)payAuto();p.dataset.sync='1'}
+function recApproved(){return J&&J.rest&&J.rest.status==='signed'?Number(J.rest.total)||0:0}
+function payFill(){var p=$('pAmt');if(!J||p.dataset.man)return;var t=r2(qTotal()+recApproved());if(t>0){p.value=String(Math.round(t*100)/100)}payLinks();payProfit();if($('pPaid').checked&&typeof payAuto==='function'&&p.dataset.sync)payAuto();p.dataset.sync='1'}
 function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
   PRICES.forEach(function(p,i){var o=el('option','',p.n+(p.h>0?' - '+p.h+' hr':(p.p!==''?' - '+money(p.p):'')));o.value=String(i);s.appendChild(o)})}
@@ -1107,16 +1176,16 @@ $('qSave').addEventListener('click',async function(){
 function bizTail(){return ' Reply here any time with questions.'}
 var SCRIPTS=[
  ['Quote',function(){return quoteText()}],
- ['Recommendations from the inspection',function(){return irText()||'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. [Add recommendations on the Inspection tab and they will fill in here.]'}],
- ['Quote follow-up (no reply yet)',function(){return 'Hi '+first(J.name)+', it is Dane with Great Dane Auto Care. I wanted to check in on the quote for your '+(ymm(J)||'vehicle')+'. No pressure at all. I am happy to answer questions or adjust anything. If you would like to book, just tell me a day that works and I will come to you.'}],
- ['Appointment confirmation',function(){var w=whenInfo();return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. You are all set for '+(w?w.day+' at '+w.time:'[day and time]')+(J.loc?' at '+J.loc:'')+'. I will come to you and text when I am on my way. If anything changes, just reply here.'}],
- ['Day-before reminder',function(){var w=whenInfo();return 'Hi '+first(J.name)+', a quick reminder that Great Dane Auto Care is coming to you '+(w?'tomorrow, '+w.day+' at '+w.time:'tomorrow')+(J.loc?' at '+J.loc:'')+'. Please make sure the vehicle is easy to reach. Reply here if you need to change anything.'}],
- ['On my way',function(){return 'Hi '+first(J.name)+', it is Dane with Great Dane Auto Care. I am on my way and should be there in about [15] minutes.'}],
- ['Extra work needs approval',function(){return 'Hi '+first(J.name)+', it is Dane. While working on your '+(ymm(J)||'vehicle')+' I found [what I found]. The cost to fix it would be [amount]. Nothing extra gets done unless you say yes. Want me to take care of it today, or leave it for another visit?'}],
- ['Inspection report',function(){return 'Hi '+first(J.name)+', here is your vehicle\u2019s inspection report: '+(J.report||'[report link]')}],
+ ['Recommendations from the inspection',function(){return irText()||'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. [Tap a red square on the Inspection tab to add recommendations. They will fill in here.]'}],
+ ['Quote follow-up (no reply yet)',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care, following up on the quote for your '+(ymm(J)||'vehicle')+'. I am happy to answer any questions or adjust anything. When you are ready, just reply with a day and time that work for you and I will come to you.'}],
+ ['Appointment confirmation',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. Your appointment is confirmed for '+(w?w.day+' at '+w.time:'[day and time]')+(J.loc?' at '+J.loc:'')+'. I will text you when I am on my way. If anything changes, please reply here.'}],
+ ['Day-before reminder',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', this is a reminder from Great Dane Auto Care that your appointment is tomorrow'+(w?', '+w.day+' at '+w.time:'')+(J.loc?' at '+J.loc:'')+'. Please make sure the vehicle is accessible and parked on a flat surface. Reply here if you need to reschedule.'}],
+ ['On my way',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. I am on my way and expect to arrive in about [15] minutes.'}],
+ ['Extra work needs approval',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. While working on your '+(ymm(J)||'vehicle')+', I found [what I found]. The cost to repair it would be [amount]. I will not do any additional work without your approval. Would you like me to take care of it today, or schedule it for another visit?'}],
+ ['Inspection report',function(){return 'Hi '+first(J.name)+', here is the inspection report for your '+(ymm(J)||'vehicle')+': '+(J.report||'[report link]')+'\nPlease let me know if you have any questions.'}],
  ['Bill',function(){return billText()}],
- ['Thank you + review request',function(){return 'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care! If you were happy with the service, would you leave us a quick review?'+(CFG.review?' '+CFG.review:'')+' It helps a small local business a lot.'}],
- ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', it is Dane at Great Dane Auto Care. It has been a little while since we worked on your '+(ymm(J)||'vehicle')+'. If you are due for an oil change or a quick check, I am happy to come to you. No pressure, just reply here if you would like a time.'}]
+ ['Thank you + review request',function(){return 'Hi '+first(J.name)+', thank you for your payment and for choosing Great Dane Auto Care. If you were happy with the service, would you take a moment to leave us a review?'+(CFG.review?' '+CFG.review:'')+' Your feedback helps a small local business grow.'}],
+ ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', this is Dane with Great Dane Auto Care. It has been a while since we serviced your '+(ymm(J)||'vehicle')+'. If it is due for an oil change or a quick check, I would be glad to come to you. Just reply here with a day that works.'}]
 ];
 function renderTexts(){
   var s=$('tPick'),cur=s.value;if(!s.options.length){SCRIPTS.forEach(function(x,i){var o=el('option','',x[0]);o.value=String(i);s.appendChild(o)})}
@@ -1169,12 +1238,12 @@ $('pLink').addEventListener('click',async function(){
   catch(e){if(/not set up/i.test(errText(e)))PAYOFF=true;if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
 var aiT=null;
-function autoInv(){if(!J||TAB!=='p')return;var t=amt();if(!(t>0)||invUrl()||!(X&&X.odo)||J.invTried===t)return;
+function autoInv(){if(!J||TAB!=='p')return;var t=amt();if(!(t>0)||invUrl()||!(X&&X.odo)||J.invTried===t)return;if(!payUrl()&&!PAYOFF)return;
   clearTimeout(aiT);aiT=setTimeout(function(){if(TAB!=='p'||invUrl()||amt()!==t)return;J.invTried=t;$('pInv').click()},2500)}
 $('pInv').addEventListener('click',async function(){
   var t=amt();if(!(t>0)){$('pMsg').textContent='Enter the amount first.';return}
   var b=this,j0=J;b.disabled=true;if(xT)await xFlush();$('pMsg').textContent='Making the invoice...';
-  try{var r=await gs('makeInvoice',[J.row,J.ts,{amt:t,odo:X.odo||'',tag:X.tag||'',paid:$('pPaid').checked,method:$('pMethod').selectedOptions[0].text.split(':')[0]}]);if(J===j0){J.inv=r;payLinks();$('pMsg').textContent='Invoice made for '+money(r.amt)+'.'}}
+  try{var r=await gs('makeInvoice',[J.row,J.ts,{amt:t,odo:X.odo||'',tag:X.tag||'',pay:payUrl()||'',paid:$('pPaid').checked,method:$('pMethod').selectedOptions[0].text.split(':')[0]}]);if(J===j0){J.inv=r;payLinks();$('pMsg').textContent='Invoice made for '+money(r.amt)+'.'}}
   catch(e){if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
 ['pOdo','pTag'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;xAuto();invDraw();autoInv()})});
@@ -1208,8 +1277,8 @@ function xLinks(){
   $('xLook').href='https://www.google.com/search?q='+encodeURIComponent(base+' engine oil weight and capacity')}
 function svcNames(){var src=(typeof Q!=='undefined'&&Q&&Q.lines&&Q.lines.length)?Q.lines.map(function(l){return l.n}):parseSvc(J.svc).map(function(l){return l.n});return src.map(function(n){return String(n||'')}).filter(Boolean)}
 function autoParts(){var out=[],seen={},oil=false,type='',cur='',oilSvc='';
-  function add(k,l){if(!seen[k]){seen[k]=1;out.push({k:k,n:l,s:cur})}}
-  svcNames().forEach(function(n){var s=n.toLowerCase(),before=out.length,oil0=oil;cur=/^\s*additional parts\s*$/i.test(n)?'':n;if(/^\s*additional parts\s*$/i.test(n))return;
+  var rec=false;function add(k,l){if(!seen[k]){seen[k]=1;out.push({k:k,n:l,s:cur,rec:rec})}}
+  function proc(n){var s=n.toLowerCase(),before=out.length,oil0=oil;cur=/^\s*additional parts\s*$/i.test(n)?'':n;if(/^\s*additional parts\s*$/i.test(n))return;
     if(/\boil\b/.test(s)||/synthetic|conventional/.test(s)){oil=true;if(!oilSvc)oilSvc=n;if(/synthetic/.test(s)&&!/conventional/.test(s))type='synthetic';else if(/conventional/.test(s)&&!type)type='conventional';add('filter','Oil filter');add('plug','Drain plug gasket')}
     if(/battery/.test(s))add('battery','Battery');
     if(/brake|pad|rotor/.test(s)){add('pads','Brake pads');if(/rotor/.test(s))add('rotors','Brake rotors')}
@@ -1222,10 +1291,12 @@ function autoParts(){var out=[],seen={},oil=false,type='',cur='',oilSvc='';
     if(/hose/.test(s))add('hose','Hose');
     if(out.length===before&&oil===oil0&&!/labor|fee|distance|rotation|inspection|diagnos|discount|tax|other/.test(s)){
       var pm=n.match(/^\s*parts?\s*:\s*(.+)$/i),nm=(pm?pm[1]:n).replace(/\s+/g,' ').trim();
-      if(nm)add('q_'+nm.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,30),nm)}});
+      if(nm)add('q_'+nm.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,30),nm)}}
+  svcNames().forEach(proc);
+  rec=true;recList().forEach(function(r){if(r.refer)return;cur=String(r.n).trim();if(Array.isArray(r.parts))r.parts.forEach(function(p){add('r_'+p[0],p[1])});else{var o0=oil;proc(cur);oil=o0}});
   return {oil:oil,type:type,parts:out,oilSvc:oilSvc}}
 function oilName(type){var w=String(X.wt||'').trim(),c=String(X.cap||'').trim();return 'Oil'+(w?' '+w:'')+(type?' '+type:'')+(c?' ('+c+' qt)':'')}
-function partLines(){var a=autoParts(),oil=a.oil?[{k:'oil',n:oilName(a.type),s:a.oilSvc,oil:true}]:[];return {oil:a.oil,type:a.type,lines:oil.concat(a.parts,(X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
+function partLines(){var a=autoParts(),oil=a.oil?[{k:'oil',n:oilName(a.type),s:a.oilSvc,oil:true}]:[];a.parts.forEach(function(p){if(p.rec)p.ok=recOk(p.s)});return {oil:a.oil,type:a.type,lines:oil.concat(a.parts,(X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
 function ppGet(k){X.pp=X.pp||{};return X.pp[k]||(X.pp[k]={})}
 function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
   $('xYmm').textContent=ymm(J)||'Vehicle not listed';
@@ -1240,7 +1311,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
     if(p.cust){var nm=document.createElement('input');nm.type='text';nm.placeholder='Part name';nm.value=p.n||'';nm.setAttribute('aria-label','Part name');
       nm.addEventListener('input',function(){var c=X.cust.filter(function(c){return c.k===p.k})[0];if(c)c.n=nm.value;sumDraw();xAuto()});h.appendChild(nm);
       var rm=el('button','rm','Remove');rm.type='button';rm.addEventListener('click',function(){if(!rm.dataset.sure){rm.dataset.sure='1';rm.textContent='Tap again to remove';setTimeout(function(){rm.dataset.sure='';rm.textContent='Remove'},3000);return}X.cust=X.cust.filter(function(c){return c.k!==p.k});if(X.pp)delete X.pp[p.k];xDraw();xAuto()});h.appendChild(rm)}
-    else{var hb=el('b','',p.n);if(p.oil)hb.id='xOilName';h.appendChild(hb)}
+    else{var hb=el('b','',p.n);if(p.oil)hb.id='xOilName';h.appendChild(hb);if(p.rec)h.appendChild(el('small','rtag'+(p.ok?' ok':''),p.ok?'Approved recommendation':'Recommendation, not approved yet'))}
     r.appendChild(h);
     var g=el('div','prg');
     function inp(ph,key,mode){var e=document.createElement('input');e.type='text';if(mode)e.inputMode=mode;e.placeholder=ph;e.value=d[key]||'';e.setAttribute('aria-label',(p.n||'Part')+' '+ph);e.addEventListener('input',function(){d[key]=e.value;find();if(key==='pr'){sumUpdate()}xAuto()});return e}
@@ -1259,7 +1330,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
   sumDraw();recDraw();xLinks()}
 function xAuto(){sumUpdate();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
 function xSnapshot(){try{var pl=partLines(),out=[];
-  pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null;out.push({n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''})});
+  pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null,o={n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''};if(l.rec)o.rec=1;out.push(o)});
   return out}catch(e){return X.list||[]}}
 async function xFlush(){clearTimeout(xT);xT=null;X.list=xSnapshot();var j0=J,body=JSON.stringify(X),rec=JSON.stringify(X.rec||[]);
   try{await gs('saveParts',[j0.ts,body]);if(X.rec&&X.rec.length||X.recSaved){X.recSaved=!!(X.rec&&X.rec.length);await gs('saveReceipts',[j0.ts,j0.jobNo,j0.name,rec])}if(J===j0)$('xMsg').textContent='Saved.'}catch(e){$('xMsg').textContent=errText(e)}}
@@ -1267,7 +1338,7 @@ var XREADY=false;
 async function loadParts(){
   X={};XREADY=false;xDraw();xDecDraw('Looking up...');var j0=J;
   try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true}catch(e){}
-  if(J===j0){profit();qRepriceSave()}
+  if(J===j0){profit();qRepriceSave();recRepriceSave()}
   if(J===j0)xDecode(false)}
 ['xMiles','xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
 
@@ -1318,7 +1389,7 @@ function lineAuto(k){
   return pNum((X.pp&&X.pp[k]||{}).pr)}
 function sumDraw(){
   var box=$('xSum');box.innerHTML='';XS={};var P=partLines();XL=[];
-  P.lines.forEach(function(l){XL.push({k:l.k,n:l.n||'Part'})});
+  P.lines.forEach(function(l){XL.push({k:l.k,n:(l.n||'Part')+(l.rec&&!l.ok?' (recommendation)':''),skip:!!(l.rec&&!l.ok)})});
   var det=document.createElement('details');det.className='pd';var dsm=document.createElement('summary');dsm.textContent='Line items (with tax)';det.appendChild(dsm);
   XL.forEach(function(l){var r=el('div','sumr');r.appendChild(el('span','',l.n));var tw=el('em','','');r.appendChild(tw);det.appendChild(r);XS['_w'+l.k]=tw});
   var tx=el('div','sumx');tx.appendChild(el('span','','Sales tax %'));var ti=document.createElement('select'),tv=String(X.tax!=null&&X.tax!==''?X.tax:taxPct()).replace(/[^0-9.]/g,''),opts=[['7','7% Brevard'],['6','6% state only'],['0','0% no tax']];if(!opts.some(function(o){return o[0]===tv}))opts.unshift([tv,tv+'%']);opts.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];if(o[0]===tv)op.selected=true;ti.appendChild(op)});ti.setAttribute('aria-label','Sales tax percent');ti.addEventListener('change',function(){X.tax=ti.value;xAuto()});tx.appendChild(ti);box.appendChild(tx);XS._ti=ti;
@@ -1327,11 +1398,11 @@ function taxPct(){var v=Number(CFG.tax);return isNaN(v)||CFG.tax===''||CFG.tax==
 function curTax(){var v=pNum(XS._ti?XS._ti.value:X.tax);return v===null?taxPct():v}
 function sumUpdate(){
   if(!XS._t)return;var total=0,rate=curTax()/100;
-  XL.forEach(function(l){var eff=lineAuto(l.k),w=eff!==null?Math.round(eff*(1+rate)*100)/100:null;var e=XS['_w'+l.k];if(e)e.textContent=w!==null?money(w):'';if(w!==null)total+=w});
+  XL.forEach(function(l){var eff=lineAuto(l.k),w=eff!==null?Math.round(eff*(1+rate)*100)/100:null;var e=XS['_w'+l.k];if(e)e.textContent=w!==null?money(w)+(l.skip?' (not in total)':''):'';if(w!==null&&!l.skip)total+=w});
   total=Math.round(total*100)/100;XS._t.textContent=money(total)||'$0';
   if(total>0||X.pushed){X.pushed=total>0;var s=total>0?String(total):'';
     if($('pParts').value!==s){$('pParts').value=s;$('qCost').value=s;profit();payAuto()}}
-  if(XREADY)qRepriceSave()}
+  if(XREADY){qRepriceSave();recRepriceSave()}}
 /* ---------- messages tab ---------- */
 var M={log:[],follow:'',loaded:false},mT=null;
 function mFmt(iso){var d=new Date(iso);if(isNaN(d))return '';var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],h=d.getHours(),ap=h>=12?'PM':'AM';return days[d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+', '+(h%12||12)+':'+('0'+d.getMinutes()).slice(-2)+' '+ap}
