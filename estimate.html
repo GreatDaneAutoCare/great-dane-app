@@ -85,7 +85,7 @@ function draw(){
   if(signed)h+='<div class="ok"><b>Signed. Thank you!</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+' · Payment: '+esc(sg.pay||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
   h+='<div class="m">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
   h+='<div class="card grid" style="margin-top:8px"><div><div class="k">Customer</div>'+esc(j.name)+'<br>'+esc(j.phone)+(j.loc?'<br>'+esc(j.loc):'')+'</div>'+
-     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.odo?'<br><span class="m">Odometer '+esc(v.odo)+'</span>':'')+(v.tag?'<br><span class="m">Tag '+esc(v.tag)+'</span>':'')+'</div></div>';
+     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.odo?'<br><span class="m">Odometer '+esc(v.odo)+'</span>':'')+(v.tag?'<br><span class="m">Plate '+esc(v.tag)+'</span>':'')+'</div></div>';
   h+='<h2>Work requested</h2><table>';
   (E.lines||[]).forEach(function(l){h+='<tr><td>'+esc(l.n)+(l.q>1?' <span class="m">× '+l.q+'</span>':'')+'</td><td class="r">'+money(l.a)+'</td></tr>'});
   if(E.fee)h+='<tr class="sub"><td>Florida lead-acid battery fee ($1.50 per battery)</td><td class="r">'+money(E.fee)+'</td></tr>';
