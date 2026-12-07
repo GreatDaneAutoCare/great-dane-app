@@ -21,7 +21,7 @@
    id:   the account tag, like 'AW-123456789'
    book: the conversion label for a submitted booking
    call: the conversion label for a tap on the phone number */
-var ADS={id:'',book:'',call:''};
+var ADS={id:'AW-11564190848',book:'_xfQCJmylMcdEICZnoor',call:'5AweCJyylMcdEICZnoor'};
 if(ADS.id){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+ADS.id;document.head.appendChild(g);
   window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',ADS.id)}
 function conv(label){if(ADS.id&&label&&window.gtag)gtag('event','conversion',{send_to:ADS.id+'/'+label})}
