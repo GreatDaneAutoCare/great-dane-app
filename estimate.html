@@ -27,6 +27,8 @@ td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td.r{text-align:right;white-space:nowrap;padding-left:12px}
 tr.tot td{border:0;font-weight:700;font-size:18px;padding-top:12px}
 tr.sub td{color:var(--muted);font-size:13px}
+#upd{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:10px 16px;font-size:14px;text-align:center}#upd button{margin-left:8px;background:#fff;color:var(--accent);border:0;border-radius:6px;padding:6px 10px;font:inherit;font-weight:700}
+tr.st td{border-top:2px solid var(--line);color:var(--fg)}
 p.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}
 .notice{border:2px solid var(--fg);border-radius:6px;padding:14px;margin-top:8px;text-transform:uppercase;font-weight:600;font-size:16px;letter-spacing:.01em}
 .notice p{margin:0 0 10px}
@@ -85,6 +87,7 @@ function when(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-U
 function choiceText(s){if(s.choice==='A')return 'I request a written estimate.';if(s.choice==='B')return 'I do not request a written estimate as long as the repair costs do not exceed '+money(s.cap)+'.';if(s.choice==='C')return 'I do not request a written estimate.';return ''}
 
 function draw(){
+  var u=$('upd');if(u)u.remove();
   var s=E.shop||{},j=E.job||{},v=E.veh||{},signed=E.status==='signed',sg=E.signed||{};
   $('shopline').textContent=[s.legal,s.addr,s.phone].filter(Boolean).join(' · ');
   $('foot').textContent='FDACS Motor Vehicle Repair Registration #: '+(s.reg||'pending')+' · '+(s.email||'');
@@ -106,20 +109,22 @@ function draw(){
     if(REC&&l.d)nm+='<div class="m">'+esc(l.d)+'</div>';
     if(REC&&l.ph&&l.ph.length)nm+='<div class="phs">'+l.ph.map(function(p){return /^https:\/\//.test(p.v)?'<a href="'+esc(p.v)+'" target="_blank" rel="noopener"><img src="'+esc(p.t)+'" alt="Photo of '+esc(l.n)+'" loading="lazy"></a>':''}).join('')+'</div>';
     h+='<tr'+(off?' class="off"':'')+'><td>'+nm+'</td><td class="r">'+money(l.a)+'</td></tr>'});
-  if(E.fee)h+='<tr class="sub"><td>Florida lead-acid battery fee ($1.50 per battery)</td><td class="r" id="feeAmt">'+money(E.fee)+'</td></tr>';
-  h+='<tr class="sub"><td>Sales tax</td><td class="r">'+(E.taxIncluded?'Included':money(E.tax))+'</td></tr>';
-  h+='<tr class="sub"><td>Charge for this estimate</td><td class="r">'+esc(E.estCharge||'Free')+'</td></tr>';
-  h+='<tr class="tot"><td>'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</td><td class="r" id="totAmt">'+money(ap?sg.total:E.total)+'</td></tr></table>';
+  var c=REC?calc((E.lines||[]).filter(function(l){return !ap||ap.indexOf(l.n)>=0})):{s:E.sub,f:E.fee||0,x:E.tax||0,t:E.total};if(ap&&sg.total)c.t=sg.total;
+  if(E.fee)h+='<tr class="sub"><td>Florida lead-acid battery fee ($1.50 per battery)</td><td class="r" id="feeAmt">'+money(c.f)+'</td></tr>';
+  if(!E.taxIncluded)h+='<tr class="sub st"><td>Subtotal</td><td class="r" id="subAmt">'+money(c.s+c.f)+'</td></tr><tr class="sub"><td>Sales tax ('+esc(E.taxRate)+'%)</td><td class="r" id="taxAmt">'+money(c.x)+'</td></tr>';
+  else h+='<tr class="sub"><td>Sales tax</td><td class="r">Included</td></tr>';
+  h+='<tr class="tot"><td>'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</td><td class="r" id="totAmt">'+money(c.t)+'</td></tr></table>';
   if(REC&&E.notes&&E.notes.length)h+='<p class="m">Also noted, for a repair shop to check: '+esc(E.notes.map(function(n){return n.replace(/\s*\(refer[^)]*\)\s*/i,'')}).join(', '))+'.</p>';
   if(REC&&E.report&&/^https:\/\//.test(E.report))h+='<p><a class="rep" href="'+esc(E.report)+'" target="_blank" rel="noopener">View your full inspection report</a></p>';
-  h+='<p class="terms">Flat rate · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges</p>';
+  h+='<p class="terms">Flat rate · Estimate: '+esc(String(E.estCharge||'Free').toLowerCase())+' · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges</p>';
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
 }
-function selTotal(){if(E.kind!=='rec')return E.total;var t=0,f=0;document.querySelectorAll('.rk').forEach(function(c){if(c.checked){var l=E.lines[+c.dataset.i];t+=l.a+(l.bf||0);f+=l.bf||0}});return {t:Math.round(t*100)/100,f:f}}
+function calc(L){var s=0,f=0;L.forEach(function(l){s+=l.a;f+=l.bf||0});s=Math.round(s*100)/100;var x=E.taxIncluded?0:Math.round(s*Number(E.taxRate||0))/100;return {s:s,f:f,x:x,t:Math.round((s+f+x)*100)/100}}
+function selTotal(){if(E.kind!=='rec')return E.total;var L=[];document.querySelectorAll('.rk').forEach(function(c){if(c.checked)L.push(E.lines[+c.dataset.i])});return calc(L)}
 function curTotal(){return E.kind==='rec'?selTotal().t:E.total}
-function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
+function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);if($('subAmt'))$('subAmt').textContent=money(s.s+s.f);if($('taxAmt'))$('taxAmt').textContent=money(s.x);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
   h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option value="Card or pay link">Card</option><option value="Cash">Cash</option></select>';
@@ -159,9 +164,19 @@ function submit(){
   if(!inked){err.textContent='Please sign in the box with your finger.';return}
   if(!$('fAgree').checked){err.textContent='Please check the box to approve and sign electronically.';return}
   var b=$('go');b.disabled=true;b.textContent='Saving your signature...';
-  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,agree:true,sig:sigPng(),approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
+  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,agree:true,ver:E.created||'',sig:sigPng(),approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
-    .catch(function(e){err.textContent=e.message;b.disabled=false;b.textContent='Sign and approve'})}
+    .catch(function(e){if(/just updated/i.test(e.message)){call('estGet',[TOKEN]).then(function(r){E=r;draw();window.scrollTo(0,0);if($('err'))$('err').textContent=e.message})}else{err.textContent=e.message;b.disabled=false;b.textContent='Sign and approve'}})}
+/* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */
+var RF=false,NEWE=null;
+function touched(){return inked||!!($('fName')&&$('fName').value.trim())}
+function refresh(){if(RF||!E||TOKEN.length<20||document.visibilityState!=='visible'||($('go')&&$('go').disabled))return;RF=true;
+  call('estGet',[TOKEN]).then(function(r){RF=false;if(!r||(r.status===E.status&&r.created===E.created&&r.total===E.total))return;
+    if(r.status==='signed'||E.status==='signed'||!touched()){var y=window.scrollY;E=r;draw();window.scrollTo(0,y)}else showUpd(r)}).catch(function(){RF=false})}
+function showUpd(r){NEWE=r;if($('upd'))return;var b=document.createElement('div');b.id='upd';b.className='upd';b.setAttribute('role','status');
+  b.appendChild(document.createTextNode('This estimate was just updated. '));var k=document.createElement('button');k.type='button';k.textContent='Show the new version';
+  k.addEventListener('click',function(){E=NEWE;draw();window.scrollTo(0,0)});b.appendChild(k);document.body.prepend(b)}
+document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);setInterval(refresh,60000);
 if(window.top===window&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)){var bk=document.createElement('a');bk.href='./';bk.textContent='← Back to Job Board';bk.className='back';document.querySelector('header').prepend(bk)}
 if(TOKEN.length<20){$('app').innerHTML='<div class="load">This estimate link is not complete. Please use the full link from your text message.</div>'}
 else call('estGet',[TOKEN]).then(function(r){E=r;draw()}).catch(function(e){$('app').innerHTML='<div class="load">'+esc(e.message)+'</div>'});
