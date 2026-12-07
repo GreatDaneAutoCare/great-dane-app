@@ -175,9 +175,9 @@ select{padding:9px;border:1.5px solid var(--line);border-radius:6px;background:v
 .qline small{grid-column:1/-1;color:var(--muted);margin-top:-2px}
 .qtot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--fg);margin-top:12px;padding-top:8px;font-weight:700}
 .qtot b{font:900 1.6rem/1.1 var(--display)}
-.prrow{display:grid;grid-template-columns:1fr 84px 64px 96px 36px;gap:6px;margin:6px 0;align-items:center}
+.prrow{display:grid;grid-template-columns:1fr 90px 70px 104px 40px;gap:6px;margin:6px 0;align-items:center}
+@media(max-width:560px){.prrow{grid-template-columns:1fr 1fr 1.2fr 40px;padding-bottom:8px;border-bottom:1px solid var(--line)}.prrow input[type=text]{grid-column:1/-1}}
 .prrow input,.prrow select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
-@media(max-width:480px){.prrow{grid-template-columns:1fr 76px 58px 36px}.prrow select{grid-column:1/-1}}
 
 .cnote{border-left:4px solid var(--accent);background:var(--panel);padding:8px 10px;border-radius:4px;margin:6px 0;display:flex;flex-direction:column;gap:2px}
 .cnote b{font:700 .7rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -346,8 +346,6 @@ h2.sub{font:700 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase
 .addr[hidden]{display:none!important}
 .sdir{display:block;text-align:center;margin:-4px 0 12px;font-size:.88rem}
 
-.prrow{grid-template-columns:1fr 96px 120px 44px}
-@media(max-width:560px){.prrow{grid-template-columns:96px 1fr 44px!important}.prrow input[type=text],.prrow input:not([type]){grid-column:1/-1}.prrow select{grid-column:auto!important}}
 
 .inbox{background:var(--panel);border:1.5px solid var(--accent);border-radius:12px;padding:10px;margin:0 0 12px}
 .inbox .ibh{font:700 .78rem var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 2px 6px}
@@ -437,7 +435,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 </div>
 <div id="vJob" hidden>
   <div class="jbar"><button type="button" id="bBack" class="ib" aria-label="Back to jobs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="jt"><b id="jbName"></b><small id="jbVeh"></small></div><a class="ib" id="aCall" aria-label="Call customer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a><a class="ib" id="aText" aria-label="Text customer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></a><a class="ib" id="aMap" target="_blank" rel="noopener" aria-label="Directions"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></a></div>
-  <div class="tabs"><button type="button" id="bq" class="on">Quote</button><button type="button" id="bx">Parts</button><button type="button" id="bi">Inspection</button><button type="button" id="bp">Pay</button><button type="button" id="bt" hidden>Texts</button><button type="button" id="bm">Messages</button></div>
+  <div class="tabs"><button type="button" id="bq" class="on">Quote</button><button type="button" id="bx">Parts</button><button type="button" id="bi">Inspection</button><button type="button" id="bp">Pay</button><button type="button" id="bm">Messages</button></div>
   <div class="next" id="nextBox" hidden><div class="nx"><span class="nk">Next step</span><b id="nextT"></b><small id="nextS"></small></div><button type="button" class="pri" id="nextBtn"></button></div>
   <h1 id="jTitle" style="font:900 1.4rem/1.1 var(--display);margin:14px 0 4px"></h1>
   <p class="meta" id="jSub" style="color:var(--muted);margin:0 0 4px"></p>
@@ -450,13 +448,12 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
       <p class="awarn" id="aWarn" role="status"></p>
       <div class="acts" style="margin-top:6px"><button type="button" id="aSave" class="pri">Set appointment</button><button type="button" id="aClear" hidden>Clear</button></div>
       <p class="hint" id="aInfo"></p></div>
-    <div hidden><div id="qNotes"></div><div id="qSvc"></div></div>
     <div class="meta" style="margin-top:12px">Quote lines</div>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
-    <input id="qCost" type="hidden"><div hidden><span id="qFeeL"></span><span id="qSqFee"></span><textarea id="qMsg"></textarea><button type="button" id="qSave">Save</button></div>
+    <input id="qCost" type="hidden"><textarea id="qMsg" hidden></textarea>
     <div class="qtot prof"><span>Profit after tax, parts and Square fee</span><b id="qProf"></b></div>
     <p class="hint" id="qHint"></p>
     <div class="estbox" id="qEst"><span id="qEstS"></span> <a id="qEstL" target="_blank" rel="noopener" hidden>View</a></div>
@@ -520,19 +517,12 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="ar2"><div><label for="pOdo">Odometer</label><input id="pOdo" type="text" inputmode="numeric" data-x="odo" autocomplete="off"></div><div><label for="pTag">License plate</label><input id="pTag" type="text" data-x="tag" autocomplete="off" autocapitalize="characters"></div></div>
     <div class="acts"><button type="button" id="pInv">Make invoice</button><a class="btn" id="pInvL" target="_blank" rel="noopener" hidden>View invoice</a></div>
     <p class="hint" id="pInvInfo"></p>
-    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link + invoice</button><button type="button" id="pSave" hidden>Save</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
+    <div class="acts dock" style="align-items:center;margin-top:14px"><a class="btn pri" id="pBill" target="_top">Text the bill</a><button type="button" id="pLink">Make pay link + invoice</button><a class="btn" id="pRev" target="_top" hidden>Text a review request</a><label class="tick" style="margin:0"><input type="checkbox" id="pDone"> Work done</label><label class="tick" style="margin:0"><input type="checkbox" id="pPaid"> Paid</label></div>
     <p class="hint" id="pLinkInfo"></p>
     <p class="hint" id="pHint" hidden></p>
   </div>
-  <div id="tt" class="panel" hidden>
-    <label for="tPick">Choose a text</label><select id="tPick"></select>
-    <label for="tMsg">Text to send (edit it however you like)</label><textarea id="tMsg"></textarea>
-    <div class="acts"><a class="btn pri" id="tSms" target="_top">Open in Messages</a><button type="button" id="tReset">Reset wording</button></div>
-    <p class="hint">Opens your phone's Messages with the text filled in. You still press Send.</p>
-  </div>
   <div id="tx" class="panel" hidden>
-    <div class="pcard"><b id="xYmm" hidden></b><div class="meta">VIN</div><div id="xVin" class="vin"></div><div id="xDec" class="dec">Looking up...</div><div class="acts"><button type="button" id="xCopy">Copy VIN</button><button type="button" id="xRe" hidden>Look up again</button></div><div id="xOwn" class="hint"></div></div>
-    <div hidden><input id="xMiles" type="text" data-x="miles"></div>
+    <div class="pcard"><div class="meta">VIN</div><div id="xVin" class="vin"></div><div id="xDec" class="dec">Looking up...</div><div class="acts"><button type="button" id="xCopy">Copy VIN</button><button type="button" id="xRe" hidden>Look up again</button></div><div id="xOwn" class="hint"></div></div>
     <div id="xOilWrap">
     <div class="two"><div><label for="xWt">Oil weight (e.g. 0W-20)</label><input id="xWt" type="text" data-x="wt" autocomplete="off"></div><div><label for="xCap">Oil capacity (quarts)</label><input id="xCap" type="text" inputmode="decimal" data-x="cap" autocomplete="off"></div></div>
     <div class="acts"><a class="btn" id="xLook" target="_blank" rel="noopener">Look up oil weight and capacity</a></div>
@@ -551,7 +541,6 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <p class="hint">Everything saves on its own. Type prices before tax; the total with tax goes to the Pay tab.</p>
   </div>
   <div id="tm" class="panel" hidden>
-    <div class="mtop" hidden><button type="button" id="mRefresh" class="btn sm">Check for replies</button></div>
     <div id="mThread" class="thread"></div>
     <div id="mOutBox" hidden>
     <div class="mbar"><div class="seg mmode" role="group" aria-label="Message type"><button type="button" id="mModeT" class="on" aria-pressed="true">Text customer</button><button type="button" id="mModeN" aria-pressed="false">Private note</button></div>
@@ -560,7 +549,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="acts"><button type="button" id="mSend" class="btn pri">Send text</button></div></div>
     <div id="mOldBox"><label for="mIn">Paste a customer reply</label>
     <textarea id="mIn" style="min-height:70px" placeholder="Paste what the customer texted you"></textarea>
-    <div class="acts"><button type="button" id="mReply" class="btn">Add customer reply</button><button type="button" id="mNote" class="btn" hidden>Add note</button></div></div>
+    <div class="acts"><button type="button" id="mReply" class="btn">Add customer reply</button></div></div>
     <p class="status" id="mMsg" role="status"></p>
     <p class="hint" id="mHintOld">Send text opens your phone's Messages with the text filled in, and it's logged here. Paste customer replies below the thread. Tap Private note to write something only you see.</p>
     <p class="hint" id="mHintTw" hidden>Texts go from your business number. Customer replies land here on their own and you get an email. Tap Private note to write something only you see.</p>
@@ -579,7 +568,6 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
   <div id="remList"></div>
 </div>
 <div id="vPrices" hidden>
-  <div class="top" hidden><button type="button" id="prBack">&larr; Jobs</button></div>
   <h1 style="font:900 1.4rem/1.1 var(--display);margin:4px 0">Price list</h1>
   <p class="hint">These are the prices the quote builder offers. Change a price here and new quotes use it. Saved quotes keep their own prices.</p>
   <div id="prRows" class="panel"></div>
@@ -664,11 +652,12 @@ function paint(){
   document.querySelectorAll('#paper [data-k]').forEach(function(e){var k=e.dataset.k;
     if(e.tagName==='BUTTON')e.classList.toggle('on',S.v[k]===e.dataset.s);else{var v=S.v[k]||'';if(e.value!==v)e.value=v}});
   document.querySelectorAll('#paper [data-f]').forEach(function(e){e.classList.toggle('on',S.v[e.dataset.f]==='1')});
-  var c={g:0,y:0,r:0};for(var k in S.v){if(k.indexOf('s.')===0&&c[S.v[k]]!=null)c[S.v[k]]++}
+  var c=insCounts();
   $('sum').innerHTML='Totals:<b class="sg">'+c.g+'</b>okay<b class="sy">'+c.y+'</b>future<b class="sr">'+c.r+'</b>immediate';
   $('jobNo').textContent=J&&J.jobNo?'JOB # '+J.jobNo:'';
   photosPaint();irPaint();missPaint();insSendDraw()}
-function summary(){var c={g:0,y:0,r:0};for(var k in S.v){if(k.indexOf('s.')===0&&c[S.v[k]]!=null)c[S.v[k]]++}return 'Done '+(S.v['h.date']||'')+' - '+c.r+' urgent, '+c.y+' watch, '+c.g+' ok'}
+function insCounts(){var c={g:0,y:0,r:0};for(var k in S.v){if(k.indexOf('s.')===0&&c[S.v[k]]!=null)c[S.v[k]]++}return c}
+function summary(){var c=insCounts();return 'Done '+(S.v['h.date']||'')+' - '+c.r+' urgent, '+c.y+' watch, '+c.g+' ok'}
 function say(m){$('state').textContent=m||''}
 function touch(){dirty=true;clearTimeout(saveT);saveT=setTimeout(flush,1500);say('Saving...')}
 async function flush(){
@@ -819,9 +808,7 @@ function irText(){var L=recList();if(!L.length)return '';var pr=L.filter(functio
   if(J.rest&&J.rest.url&&pr.length)t+='\nPhotos and approval: '+J.rest.url;
   if(J.report)t+='\nFull report: '+J.report;
   return t}
-var PHURL={},PHURLp={};
 function irPrice(r){var v=r&&r.p;return v===''||v==null||isNaN(Number(v))||Number(v)<=0?'':money(v)}
-function irLinks(){}
 function irNorm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function irPhotos(name){var n=irNorm(name);if(n.length<3||!S)return [];
   return S.photos.filter(function(ph){var c=irNorm(ph.cap);return c.length>=3&&(c===n||c.indexOf(n)>=0||n.indexOf(c)>=0)})}
@@ -867,7 +854,7 @@ function stage(j){var paid=j.paid!==''&&j.paid!=null;
   return 'new'}
 var STAGES={new:['Needs quote','Price it and text the quote'],quoted:['Quoted','Get parts, then do the job'],bill:['Get paid','Text the bill'],finish:['Paid','Mark the work done'],done:['Done','All finished']};
 var STAGE_TABS=[['open','Open'],['new','Needs quote'],['quoted','Quoted'],['bill','Get paid'],['done','Done']];
-function tab(t){var chg=TAB!==t;TAB=t;if(chg&&!$('vJob').hidden&&window.scrollY>80)window.scrollTo(0,0);setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p'){setTimeout(autoPayLink,0);setTimeout(paidCheckJob,0)}if(t==='t'&&typeof tFill==='function'&&typeof J!=='undefined'&&J&&document.getElementById('tPick').options.length)tFill(false);if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','t','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
+function tab(t){var chg=TAB!==t;TAB=t;if(chg&&!$('vJob').hidden&&window.scrollY>80)window.scrollTo(0,0);setTimeout(function(){if(typeof renderNext==='function')renderNext()},0);if(t==='p'){setTimeout(autoPayLink,0);setTimeout(paidCheckJob,0)}if(t==='x'&&typeof xDraw==='function'&&typeof J!=='undefined'&&J)xDraw();['q','i','p','x','m'].forEach(function(k){$('t'+k).hidden=k!==t;$('b'+k).classList.toggle('on',k===t)})}
 function renderList(){
   var q=$('search').value.trim().toLowerCase(),l=$('list');l.innerHTML='';
   var counts={};JOBS.forEach(function(j){var s=stage(j);counts[s]=(counts[s]||0)+1;if(s!=='done')counts.open=(counts.open||0)+1});
@@ -895,7 +882,6 @@ function invDraw(){var i=$('pInvInfo'),a=$('pInvL'),u=invUrl();a.hidden=!u;$('pI
   i.textContent=u?'Invoice ready for '+money(J.inv.amt)+'. It goes in the bill text.':(J.inv&&J.inv.url?'The amount changed since the invoice was made. Tap Make invoice again.':(X&&X.odo?'No invoice yet. Tap Make invoice.':'Enter the odometer reading, then tap Make invoice.'))}
 function payUrl(){var t=amt();return J&&J.pay&&J.pay.url&&Math.abs(Number(J.pay.amt)-t)<0.005?J.pay.url:''}
 function payLinks(){
-  var tot=amt();
   var inf=$('pLinkInfo');
   if(J.pay&&J.pay.url){inf.textContent=payUrl()?('Pay link ready for '+money(J.pay.amt)+'. It goes in the bill text.'):('The amount changed since the pay link was made for '+money(J.pay.amt)+'. Tap Make pay link again.')}
   else inf.textContent=CFG.square?'No exact pay link yet. Tap Make pay link, or the bill uses your any-amount Square link.':'No pay link yet. Tap Make pay link before texting the bill.';
@@ -916,7 +902,7 @@ async function openJob(j){
   $('jSub').textContent=[ymm(j),j.phone].filter(Boolean).join(' - ');
   $('jNote').hidden=!j.notes;$('jNoteT').textContent=j.notes||'';
   $('qMsg').dataset.edited='';
-  renderQuote();renderAppt();renderPay();renderInsp();renderTexts();twUi();seenMark(j.ts);tab('q');loadQuote();loadParts();loadMsgs();loadPay();say('Loading inspection...');
+  renderQuote();renderAppt();renderPay();renderInsp();twUi();seenMark(j.ts);tab('q');loadQuote();loadParts();loadMsgs();loadPay();say('Loading inspection...');
   try{var raw=await gs('getInspection',[j.ts]);S=raw?Object.assign(newIns(j),JSON.parse(raw)):newIns(j);if(!S.v)S.v={};if(!S.photos)S.photos=[];if(!Array.isArray(S.recs))S.recs=[];say('')}
   catch(e){S=newIns(j);say('Could not load the saved inspection: '+errText(e))}
   irDraw();paint();renderNext();window.scrollTo(0,0)}
@@ -943,13 +929,13 @@ function nextSend(id){var a=$(id);if(twOn()){a.click();return}var h=a.getAttribu
 async function saveJob(f,silent){
   if(!silent)$('jMsg').textContent='';
   var j0=J;
-  try{var r=await gs('saveJob',[j0.row,j0.ts,f]);if(r&&J===j0){Object.assign(J,r);renderNext();if(silent){payLinks();qMsgAuto()}else{renderPay();qMsgAuto();renderTexts()}return true}}
+  try{var r=await gs('saveJob',[j0.row,j0.ts,f]);if(r&&J===j0){Object.assign(J,r);renderNext();if(silent){payLinks();qMsgAuto()}else{renderPay();qMsgAuto()}return true}}
   catch(e){$('jMsg').textContent=errText(e)}
   return false}
 $('bBack').addEventListener('click',async function(){await qFlush();if(pT)await payFlush();show('list');loadJobs()});
 $('nJobs').addEventListener('click',function(){show('list');renderList()});
 $('nRem').addEventListener('click',function(){show('rem');renderRem()});
-/* oil change reminders: due about 3 months after the last one */
+/* oil change reminders: due 6 months after the last one, listed from 2 weeks before */
 function jobDate(j){var m=String(j.when||j.ts||'').match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null}
 function renderRem(){var box=$('remList');box.innerHTML='';var by={},now=new Date();
   JOBS.forEach(function(j){if(!j.done||!/oil/i.test(j.svc||''))return;var d=jobDate(j);if(!d)return;var k=last10(j.phone)||j.name;if(!by[k]||by[k].d<d)by[k]={j:j,d:d}});
@@ -960,7 +946,7 @@ function renderRem(){var box=$('remList');box.innerHTML='';var by={},now=new Dat
     c.appendChild(el('small','cv',ymm(j)+'  \u00b7  last oil change '+x.d.toLocaleDateString()));
     var t='Hi '+first(j.name)+', it\u2019s Dane with Great Dane Auto Care. Your '+(ymm(j)||'vehicle')+' is due for an oil change. '+(CFG.book?'Book a time here: '+CFG.book:'Reply with a day that works and I\u2019ll come to you.');
     var a=el('a','btn pri','Text reminder');a.href=sms(j.phone,t);a.target='_top';var r=el('div','acts');r.appendChild(a);c.appendChild(r);box.appendChild(c)})}
-['q','i','p','t','x','m'].forEach(function(k){$('b'+k).addEventListener('click',function(){tab(k)})});
+['q','i','p','x','m'].forEach(function(k){$('b'+k).addEventListener('click',function(){tab(k)})});
 $('search').addEventListener('input',renderList);
 
 
@@ -968,7 +954,7 @@ $('search').addEventListener('input',renderList);
 var TRAVEL=30; /* minutes between jobs for driving */
 function pad2(n){return ('0'+n).slice(-2)}
 function isoLocal(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())}
-function apptDate(s){var m=String(s||'').match(/(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null}
+function apptDate(s){var m=String(s||'').match(/(\d{4})-(\d\d)-(\d\d)[T ](\d{1,2}):(\d\d)/);return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null}
 function fmtTime(d){var h=d.getHours();return (h%12||12)+':'+pad2(d.getMinutes())+' '+(h>=12?'PM':'AM')}
 function apptInfo(s){var d=apptDate(s);if(!d)return null;var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return {d:d,day:days[d.getDay()]+' '+mons[d.getMonth()]+' '+d.getDate(),time:fmtTime(d)}}
 function reqDate(j){var m=String(j.when||'').match(/(\d+)\/(\d+)\/(\d{4})[ ,]+(\d+):(\d+)/);return m?new Date(+m[3],+m[1]-1,+m[2],+m[4],+m[5]):null}
@@ -1153,7 +1139,7 @@ function qTouch(noRedraw){
 var FEES={online:{p:3.3,f:0.30,n:'Square fee (pay link)'},card:{p:2.6,f:0.15,n:'Square fee (tap, dip or swipe)'},cash:{p:0,f:0,n:'Square fee (cash)'}};
 function payMethod(){return (typeof X==='object'&&X&&FEES[X.pm])?X.pm:'online'}
 function feeFor(a,m){a=Number(a)||0;var r=FEES[m]||FEES.online;return a>0&&(r.p||r.f)?Math.round((a*r.p/100+r.f)*100)/100:0}
-function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(qCust(),m);$('qFeeL').textContent=FEES[m].n;$('qSqFee').textContent=t>0?(fe?'-'+money(fe):'$0'):'';
+function profit(){var c=$('qCost').value,t=qTotal(),m=payMethod(),fe=feeFor(qCust(),m);
   $('qProf').textContent=t>0?(money(t-num(c)-fe)||'$0')+(c===''?' (no parts cost entered)':''):'';$('qProf').classList.toggle('mute',c==='');payProfit()}
 function payProfit(){var a=$('pAmt').value,c=$('pParts').value,m=payMethod(),fe=feeFor(a,m);if($('pMethod').value!==m)$('pMethod').value=m;
   $('pFee').textContent=a===''?'':(fe?'-'+money(fe):'$0');
@@ -1170,8 +1156,8 @@ function qPickFill(){
   var s=$('qPick');s.innerHTML='';var o=el('option','','Add from price list...');o.value='';s.appendChild(o);
   PRICES.forEach(function(p,i){var o=el('option','',p.n+(p.h>0?' - '+p.h+' hr':(p.p!==''?' - '+money(p.p):'')));o.value=String(i);s.appendChild(o)})}
 function renderQuote(){
-  $('qSvc').style.whiteSpace='pre-line';$('qSvc').textContent=parseSvc(J.svc).map(function(l){return l.n}).join('\n')||'None listed';var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');
-  $('qNotes').textContent=J.notes||'None';$('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
+  var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');
+  $('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
   Q={lines:parseSvc(J.svc)};QSAVED=false;qPickFill();qDraw();estDraw()}
 var STOP={and:1,change:1,replacement:1,replace:1,the:1,of:1,per:1,axle:1,includes:1,disposal:1,service:1};
@@ -1197,15 +1183,7 @@ $('qFee').addEventListener('click',function(){
   if(Q.lines.some(function(l){return /distance/i.test(l.n)})){$('jMsg').textContent='Distance fee is already on this quote.';return}
   var hit=PRICES.filter(function(p){return /distance/i.test(p.n)})[0];
   Q.lines.push({n:hit?hit.n:'Long distance fee',p:hit&&hit.p!==''?hit.p:20,f:false});qDraw();qAuto()});
-$('qSave').addEventListener('click',async function(){
-  this.disabled=true;$('jMsg').textContent='';
-  try{var keep=Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){return {n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false}});
-    var r=await gs('saveQuote',[J.row,J.ts,JSON.stringify({lines:keep})]);
-    if(r){Object.assign(J,r);Q={lines:keep};QSAVED=true;$('qMsg').dataset.edited='';qDraw();$('jMsg').textContent='Quote saved. Total '+money(qCust())+'.'}}
-  catch(e){$('jMsg').textContent=errText(e)}
-  this.disabled=false});
 /* ---------- text scripts ---------- */
-function bizTail(){return ' Reply here any time with questions.'}
 var SCRIPTS=[
  ['Quote',function(){return quoteText()}],
  ['Recommendations from the inspection',function(){return irText()||'[Tap a red square on the Inspection tab to add recommendations. They fill in here.]'}],
@@ -1219,13 +1197,6 @@ var SCRIPTS=[
  ['Thank you + review request',function(){return reviewText()}],
  ['Check-in (past customer)',function(){return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Is your '+(ymm(J)||'vehicle')+' due for an oil change or a check-up? '+(CFG.book?'Book a time here: '+CFG.book:'Reply with a day and I\u2019ll come to you.')}]
 ];
-function renderTexts(){
-  var s=$('tPick'),cur=s.value;if(!s.options.length){SCRIPTS.forEach(function(x,i){var o=el('option','',x[0]);o.value=String(i);s.appendChild(o)})}
-  tFill(true)}
-function tFill(force){var i=+$('tPick').value||0;var t=$('tMsg');if(force||!t.dataset.edited){t.value=SCRIPTS[i][1]();t.dataset.edited=''}$('tSms').href=sms(J.phone,t.value)}
-$('tPick').addEventListener('change',function(){$('tMsg').dataset.edited='';tFill(true)});
-$('tMsg').addEventListener('input',function(){this.dataset.edited='1';$('tSms').href=sms(J.phone,this.value)});
-$('tReset').addEventListener('click',function(){$('tMsg').dataset.edited='';tFill(true)});
 /* ---------- price list screen ---------- */
 var PR=[],prT=null;
 async function prSaveNow(){clearTimeout(prT);prT=null;
@@ -1239,25 +1210,23 @@ function prDraw(){
     p.type='number';p.inputMode='decimal';p.value=it.p===''?'':it.p;p.placeholder='$';p.setAttribute('aria-label','Price');
     ['Service','Parts','Labor','Fee'].forEach(function(k){var o=el('option','',k);o.value=k;if(k===it.t)o.selected=true;t.appendChild(o)});
     x.type='button';x.setAttribute('aria-label','Remove item');
-    function pv(){p.disabled=it.h>0;p.placeholder=it.h>0?'Labor+parts':'$';if(it.h>0)p.value=''}pv();
+    function pv(){p.disabled=it.h>0;p.placeholder=it.h>0?'Auto':'$';if(it.h>0)p.value=''}pv();
     hr.addEventListener('input',function(){it.h=hr.value===''?'':Number(hr.value);if(it.h>0)it.p='';pv();prAuto()});
     n.addEventListener('input',function(){it.n=n.value;prAuto()});p.addEventListener('input',function(){it.p=p.value===''?'':Number(p.value);prAuto()});t.addEventListener('change',function(){it.t=t.value;prAuto()});
     x.addEventListener('click',function(){PR.splice(i,1);prDraw();prAuto()});
     r.appendChild(n);r.appendChild(p);r.appendChild(hr);r.appendChild(t);r.appendChild(x);box.appendChild(r)});
   if(!PR.length)box.appendChild(el('p','hint','No items yet. Tap Add item.'));
-  box.appendChild(el('p','hint','Services with labor hours are priced at hours x '+money(laborRate())+'/hr plus the parts cost (with tax) from the Parts tab. Leave hours blank to use a fixed price. Customers only see the total for each service.'))}
+  box.appendChild(el('p','hint','Each item: name, then price, labor hours and type. Services with labor hours are priced at hours x '+money(laborRate())+'/hr plus the parts cost (with tax) from the Parts tab. Leave hours blank to use a fixed price. Customers only see the total for each service.'))}
 async function openPrices(){show('prices');$('prMsg').textContent='Loading...';
   try{PR=(await gs('getPriceList')).map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h}});$('prMsg').textContent='';prDraw()}
   catch(e){$('prMsg').textContent=errText(e)}}
 $('bPrices').addEventListener('click',openPrices);
-$('prBack').addEventListener('click',async function(){if(prT)await prSaveNow();show('list')});
 $('prAdd').addEventListener('click',function(){PR.push({n:'',p:'',t:'Service'});prDraw()});
 $('prSave').addEventListener('click',async function(){this.disabled=true;$('prMsg').textContent='Saving...';
   try{PRICES=await gs('savePriceList',[PR]);PRICES.loaded=true;PR=PRICES.map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h}});prDraw();$('prMsg').textContent='Saved. New quotes use these prices.'}
   catch(e){$('prMsg').textContent=errText(e)}this.disabled=false});
 $('qTexted').addEventListener('change',function(){saveJob({texted:this.checked},true)});
 $('qSms').addEventListener('click',function(){qDirty=true;qFlush();J.texted=true;renderNext();if(!$('qTexted').checked){$('qTexted').checked=true;saveJob({texted:true},true)}});
-$('pSave').addEventListener('click',async function(){this.disabled=true;var ok=await saveJob(payBody());$('pMsg').textContent=ok?'Saved to the sheet.':'';this.disabled=false});
 var pT=null;
 async function loadPay(){var j0=J;J.pay=null;try{var r=await gs('getPayLink',[J.ts]);if(J===j0){J.pay=r;payLinks()}}catch(e){}}
 var apT=null,PAYOFF=false;
@@ -1282,12 +1251,11 @@ $('pInv').addEventListener('click',async function(){
 function payBody(){return {done:$('pDone').checked,paid:$('pPaid').checked?$('pAmt').value:'',parts:$('pParts').value}}
 async function payFlush(){clearTimeout(pT);if(!pT)return;pT=null;var ok=await saveJob(payBody(),true);$('pMsg').textContent=ok?'Saved.':''}
 function payAuto(){clearTimeout(pT);$('pMsg').textContent='Saving...';pT=setTimeout(payFlush,1000)}
-['pAmt'].forEach(function(i){$(i).addEventListener('input',function(){if(i==='pAmt'){this.dataset.man='1';payLinks();payProfit()}payAuto()})});
-$('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').checked=true;if(!$('pAmt').value)payFill();if($('pAmt').dataset.man!=='1')$('pAmt').dataset.man=''}payAuto()});
+$('pAmt').addEventListener('input',function(){this.dataset.man='1';payLinks();payProfit();payAuto()});
+$('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').checked=true;if(!$('pAmt').value)payFill()}payAuto()});
 $('pDone').addEventListener('change',payAuto);
-$('pAmt').addEventListener('input',payLinks);
 /* ---------- parts page ---------- */
-var X={},xT=null,PART_ROWS=[['filter','Oil filter'],['plug','Drain plug gasket'],['air','Engine air filter'],['cabin','Cabin air filter'],['other','Other part']];
+var X={},xT=null;
 var STORES=[['AutoZone','https://www.autozone.com/searchresult?searchText='],['O\'Reilly','https://www.oreillyauto.com/search?q='],['Advance','https://shop.advanceautoparts.com/web/SearchResults?searchTerm='],['NAPA','https://www.napaonline.com/en/search?text='],['Amazon','https://www.amazon.com/s?k='],['RockAuto','https://www.rockauto.com/']];
 function engStr(d){if(!d)return '';var p=[];if(d.disp&&!isNaN(Number(d.disp)))p.push(Number(d.disp).toFixed(1)+'L');if(d.cyl)p.push(d.cyl+'-cyl');if(d.turbo&&/turbo/i.test(d.turbo))p.push('Turbo');if(d.fuel&&!/^gasoline$/i.test(d.fuel))p.push(d.fuel);return p.join(' ')}
 function trimStr(d){return d?[d.trim,d.series&&d.series!==d.trim?d.series:''].filter(Boolean).join(' '):''}
@@ -1331,10 +1299,9 @@ function oilName(type){var w=String(X.wt||'').trim(),c=String(X.cap||'').trim();
 function partLines(){var a=autoParts(),oil=a.oil?[{k:'oil',n:oilName(a.type),s:a.oilSvc,oil:true}]:[];a.parts.forEach(function(p){if(p.rec)p.ok=recOk(p.s)});return {oil:a.oil,type:a.type,lines:oil.concat(a.parts,(X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
 function ppGet(k){X.pp=X.pp||{};return X.pp[k]||(X.pp[k]={})}
 function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
-  $('xYmm').textContent=ymm(J)||'Vehicle not listed';
   var v=String(J.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('xVin').textContent=v||'No VIN given';$('xCopy').hidden=v.length!==17;
   $('xOwn').textContent=/^\s*y/i.test(String(J.own||''))?'Customer is supplying their own parts.':'';
-  $('pOdo').value=X.odo||'';$('pTag').value=X.tag||'';if(J)invDraw();$('xMiles').value=X.miles||'';$('xWt').value=X.wt||'';$('xCap').value=X.cap||'';$('xNotes').value=X.notes||'';
+  $('pOdo').value=X.odo||'';$('pTag').value=X.tag||'';if(J)invDraw();$('xWt').value=X.wt||'';$('xCap').value=X.cap||'';$('xNotes').value=X.notes||'';
   var P=partLines();$('xOilWrap').hidden=!P.oil;
   var box=$('xRows');box.innerHTML='';
   if(!P.lines.length)box.appendChild(el('div','emp','No parts needed for these services. Add one if you need to.'));
@@ -1372,51 +1339,20 @@ async function loadParts(){
   try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true}catch(e){}
   if(J===j0){profit();qRepriceSave();recRepriceSave()}
   if(J===j0)xDecode(false)}
-['xMiles','xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
+['xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
 
-/* copy VIN + oil pricing */
+/* copy VIN */
 function copyText(t,done){
   function fb(){try{var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,999);var ok=document.execCommand('copy');document.body.removeChild(ta);done(ok)}catch(e){done(false)}}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},fb)}else fb()}
 $('xCopy').addEventListener('click',function(){var v=$('xVin').textContent.replace(/[^A-Z0-9]/gi,'');var b=this;
   if(v.length!==17){b.textContent='No VIN to copy';setTimeout(function(){b.textContent='Copy VIN'},1500);return}
   copyText(v,function(ok){b.textContent=ok?'Copied!':'Press and hold the VIN to copy';setTimeout(function(){b.textContent='Copy VIN'},1800)})});
-var OIL_STORES=[['AutoZone','https://www.autozone.com/searchresult?searchText='],['O\'Reilly','https://www.oreillyauto.com/search?q='],['Advance','https://shop.advanceautoparts.com/web/SearchResults?searchTerm='],['NAPA','https://www.napaonline.com/en/search?text='],['Walmart','https://www.walmart.com/search?q='],['Amazon','https://www.amazon.com/s?k=']];
-function oilQts(cap){cap=parseFloat(cap);if(isNaN(cap)||cap<=0)return 0;return Math.max(1,Math.round(cap))}
-function oilBest(cap,p5,p1){cap=oilQts(cap);if(!cap)return null;
-  var best=null,mx=Math.ceil(cap/5);
-  for(var n5=0;n5<=mx;n5++){var rest=Math.ceil(Math.max(0,cap-5*n5));
-    if(n5>0&&isNaN(p5))continue;if(rest>0&&isNaN(p1))continue;
-    var c=(n5?n5*p5:0)+(rest?rest*p1:0);if(best===null||c<best.c)best={c:c,n5:n5,n1:rest}}
-  return best}
-function oilDraw(){
-  var box=$('xOil');box.innerHTML='';var wt=(X.wt||'').trim(),ty=partLines().type;
-  var rows=[];
-  function mk(list){var t=document.createElement('table');t.className='oil';
-    t.innerHTML='<tr><th>Store</th><th>5 qt $</th><th>1 qt $</th><th>For this car</th></tr>';
-    list.forEach(function(s){
-      var tr=document.createElement('tr'),q=[wt,ty,'motor oil'].filter(Boolean).join(' ');
-      var td=document.createElement('td'),a=el('a','',s[0]);a.href=s[1]+encodeURIComponent(q);a.target='_blank';a.rel='noopener';td.appendChild(a);tr.appendChild(td);
-      ['5','1'].forEach(function(k){var d=document.createElement('td'),i=document.createElement('input');i.type='text';i.inputMode='decimal';i.placeholder='$';i.setAttribute('aria-label',s[0]+' oil price per '+k+' quart');i.value=X['oil'+k+'_'+s[0]]||'';
-        i.addEventListener('input',function(){X['oil'+k+'_'+s[0]]=i.value;calc();xAuto()});d.appendChild(i);tr.appendChild(d)});
-      var res=document.createElement('td');tr.appendChild(res);t.appendChild(tr);rows.push([s[0],tr,res])});
-    return t}
-  var main=OIL_STORES.filter(function(s){return s[0]==='Walmart'}),others=OIL_STORES.filter(function(s){return s[0]!=='Walmart'});
-  box.appendChild(mk(main));
-  var dt=document.createElement('details');dt.className='more';var sm=document.createElement('summary');sm.textContent='Compare other stores';dt.appendChild(sm);dt.appendChild(mk(others));box.appendChild(dt);
-  function calc(){var cap=X.cap,best=null;
-    rows.forEach(function(r){var p5=parseFloat(X['oil5_'+r[0]]),p1=parseFloat(X['oil1_'+r[0]]);var b=oilBest(cap,p5,p1);r[3]=b;r[2].textContent=b?money(b.c)+' ('+(b.n5?b.n5+'x5':'')+(b.n5&&b.n1?' + ':'')+(b.n1?b.n1+'x1':'')+')':'';if(b&&(best===null||b.c<best))best=b.c});
-    var have=rows.filter(function(q){return q[3]}).length;
-    rows.forEach(function(r){r[1].classList.toggle('low',have>1&&!!r[3]&&r[3].c===best)});
-    $('xOilNote').textContent=isNaN(parseFloat(cap))?'Enter the oil capacity above to see the cost for this car.':(best===null?'Enter a 5 qt and/or 1 qt price.':(have>1?'Cheapest for '+oilQts(cap)+' qt: '+rows.filter(function(r){return r[3]&&r[3].c===best}).map(function(r){return r[0]}).join(' / ')+' '+money(best):'Oil for '+oilQts(cap)+' qt'+(oilQts(cap)!==parseFloat(cap)?' (capacity '+cap+' rounded)':'')+': '+money(best)))}
-  var n=el('div','cheap');n.id='xOilNote';box.appendChild(n);calc();window.__oilCalc=calc}
 
 /* final parts cost */
 var XS={},XL=[];
 function pNum(v){v=parseFloat(String(v==null?'':v).replace(/[^0-9.]/g,''));return isNaN(v)?null:v}
 function lineAuto(k){
-  if(k==='oil'&&pNum((X.pp&&X.pp.oil||{}).pr)!==null)return pNum(X.pp.oil.pr);
-  if(k==='oil'){var cap=X.cap,best=null;OIL_STORES.forEach(function(s){var b=oilBest(cap,parseFloat(X['oil5_'+s[0]]),parseFloat(X['oil1_'+s[0]]));if(b&&(best===null||b.c<best))best=b.c});return best}
   if(k==='misc')return pNum(X.c_misc);
   return pNum((X.pp&&X.pp[k]||{}).pr)}
 function sumDraw(){
@@ -1425,7 +1361,7 @@ function sumDraw(){
   var det=document.createElement('details');det.className='pd';var dsm=document.createElement('summary');dsm.textContent='Line items + sales tax';XS._dsm=dsm;det.appendChild(dsm);
   XL.forEach(function(l){var r=el('div','sumr');r.appendChild(el('span','',l.n));var tw=el('em','','');r.appendChild(tw);det.appendChild(r);XS['_w'+l.k]=tw});
   var tx=el('div','sumx');tx.appendChild(el('span','','Sales tax %'));var ti=document.createElement('select'),tv=String(X.tax!=null&&X.tax!==''?X.tax:taxPct()).replace(/[^0-9.]/g,''),opts=[['7','7% Brevard'],['6','6% state only'],['0','0% no tax']];if(!opts.some(function(o){return o[0]===tv}))opts.unshift([tv,tv+'%']);opts.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];if(o[0]===tv)op.selected=true;ti.appendChild(op)});ti.setAttribute('aria-label','Sales tax percent');ti.addEventListener('change',function(){X.tax=ti.value;xAuto()});tx.appendChild(ti);det.insertBefore(tx,dsm.nextSibling);XS._ti=ti;
-  var t=el('div','sumt');t.appendChild(el('span','','Total with tax'));var tv=el('b','','$0');t.appendChild(tv);box.appendChild(t);XS._t=tv;box.appendChild(det);sumUpdate()}
+  var t=el('div','sumt');t.appendChild(el('span','','Total with tax'));var tb=el('b','','$0');t.appendChild(tb);box.appendChild(t);XS._t=tb;box.appendChild(det);sumUpdate()}
 function taxPct(){var v=Number(CFG.tax);return isNaN(v)||CFG.tax===''||CFG.tax==null?7:v}
 function curTax(){var v=pNum(XS._ti?XS._ti.value:X.tax);return v===null?taxPct():v}
 function sumUpdate(){
@@ -1462,8 +1398,7 @@ async function loadMsgs(){
     if(raw){var o=JSON.parse(raw)||{};M.log=(Array.isArray(o.log)?o.log:[]).concat(early);M.follow=M.follow||o.follow||''}
     M.loaded=true;mDraw();payVis();if(early.length)mAuto()}catch(e){if(J===j0)$('mMsg').textContent=errText(e)}}
 $('mReply').addEventListener('click',function(){mAdd('in',$('mIn').value);$('mIn').value=''});
-$('mNote').addEventListener('click',function(){mAdd('note',$('mIn').value);$('mIn').value=''});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['tSms','']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report']].forEach(function(p){
   $(p[0]).addEventListener('click',function(){
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';
     try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(e){}
@@ -1498,7 +1433,6 @@ $('mSend').addEventListener('click',async function(){var b=this,t=$('mOut').valu
   if(!twOn()){var a=document.createElement('a');a.href=sms(J.phone,t);a.target='_top';document.body.appendChild(a);a.click();a.remove();mAdd('sent',t,MTAG);$('mOut').value='';MTAG='';$('mMsg').textContent='Opened in Messages.';return}
   b.disabled=true;$('mMsg').textContent='Sending...';
   try{await twSend(t,MTAG);$('mOut').value='';MTAG='';$('mMsg').textContent='Sent.';if(typeof renderNext==='function')renderNext()}catch(e){$('mMsg').textContent=errText(e)}b.disabled=false});
-$('mRefresh').addEventListener('click',function(){mPull(true)});
 async function mPull(say){if(!J||!M.loaded||mT)return;var j0=J;if(say)$('mMsg').textContent='Checking...';
   try{var raw=await gs('getMsgs',[j0.ts]);if(J!==j0||mT)return;var o=raw?JSON.parse(raw)||{}:{};
     var a=Array.isArray(o.log)?o.log:[];if(JSON.stringify(a)!==JSON.stringify(M.log)){M.log=a;mDraw();payVis()}if(say)$('mMsg').textContent='Up to date.';seenMark(j0.ts)}
@@ -1518,7 +1452,7 @@ $('twGo').addEventListener('click',async function(){var b=this;b.disabled=true;$
     if(typeof renderNext==='function')renderNext()}
   catch(e){$('twErr').textContent=errText(e)}b.disabled=false});
 $('twPhone').addEventListener('click',function(){mAdd('sent',$('twMsg').value,twTag);twClose()});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['tSms','']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report']].forEach(function(p){
   $(p[0]).addEventListener('click',function(e){if(!twOn())return;e.preventDefault();e.stopImmediatePropagation();
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(x){}
     twOpen(t,p[1],p[0])},true)});
@@ -1536,13 +1470,12 @@ async function loadInbox(){var box=$('inbox');if(!twOn()){box.hidden=true;return
       c.appendChild(el('span','',m.x.length>120?m.x.slice(0,120)+'...':m.x));if(!j)c.appendChild(el('small','','No job matches this number. Tap to clear.'));
       c.addEventListener('click',function(){seenMark(k);if(j){openJob(j).then(function(){});setTimeout(function(){tab('m')},0)}else loadInbox()});box.appendChild(c)})}
   catch(e){box.hidden=true}}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&twOn()&&!$('vList').hidden)loadInbox()});
 
 /* ---------- receipts ---------- */
 var REC_STORES=['AutoZone','O\'Reilly','Advance','NAPA','Walmart','Amazon','Other'],recPick=null;
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function recDraw(){
-  var box=$('xRec');box.innerHTML='';var list=X.rec||[],sum=0;
+  var box=$('xRec');box.innerHTML='';var list=X.rec||[];
   list.forEach(function(r,i){
     var d=el('div','rec');
     function inp(ph,key,type,mode){var e=document.createElement('input');e.type=type||'text';if(mode)e.inputMode=mode;e.placeholder=ph;e.value=r[key]==null?'':r[key];e.setAttribute('aria-label',ph);
@@ -1602,7 +1535,7 @@ function jobMerge(nj){var ch={};
   if(ch.appt||ch.dur){renderAppt();qMsgAuto()}
   if(ch.report)renderInsp();
   if(ch.paid||ch.done){renderPay();payFill()}else if(ch.inv)invDraw();
-  if(Object.keys(ch).length){renderTexts();renderNext()}}
+  if(Object.keys(ch).length)renderNext()}
 async function refreshNow(force){
   if(RFBUSY||document.visibilityState!=='visible'||(!force&&Date.now()-RFLAST<20000))return;RFBUSY=true;RFLAST=Date.now();
   try{
