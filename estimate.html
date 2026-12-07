@@ -51,6 +51,7 @@ button:disabled{opacity:.6}
 .chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
 .foot{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
 .load{padding:60px 0;text-align:center;color:var(--muted)}
+.back{display:inline-block;margin-bottom:10px;font-weight:700;color:var(--accent);text-decoration:none;min-height:44px;line-height:44px}
 </style>
 </head>
 <body>
@@ -136,6 +137,7 @@ function submit(){
   call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,agree:true,sig:sigPng()}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
     .catch(function(e){err.textContent=e.message;b.disabled=false;b.textContent='Sign and approve'})}
+if(window.top===window&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)){var bk=document.createElement('a');bk.href='./';bk.textContent='← Back to Job Board';bk.className='back';document.querySelector('header').prepend(bk)}
 if(TOKEN.length<20){$('app').innerHTML='<div class="load">This estimate link is not complete. Please use the full link from your text message.</div>'}
 else call('estGet',[TOKEN]).then(function(r){E=r;draw()}).catch(function(e){$('app').innerHTML='<div class="load">'+esc(e.message)+'</div>'});
 </script>
