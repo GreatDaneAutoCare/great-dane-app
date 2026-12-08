@@ -46,7 +46,10 @@ input[type=text],input[type=number],select{width:100%;font:inherit;font-size:16p
 button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:12px 16px;cursor:pointer}
 button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);width:100%;font-size:17px;padding:15px;margin-top:16px}
 button:disabled{opacity:.6}
-button:not(.pri){border:1.5px solid var(--fg);background:var(--bg)}
+button:not(.pri){border:2px solid var(--fg);background:var(--btn);box-shadow:0 3px 0 var(--fg);font-weight:700}
+button.pri{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);font-weight:700}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--fg)}button.pri:active:not(:disabled){box-shadow:0 1px 0 var(--pri-edge)}
+:root{--btn:#FFFFFF;--pri-edge:#8A2F07}@media (prefers-color-scheme:dark){:root{--btn:#36322E;--pri-edge:#9C3A10}}
 .opt{border:1.5px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--bg)}.opt:has(input:checked){border-color:var(--accent)}
 .chk{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}.chk:has(input:checked){border-color:var(--accent)} 
 /* checkboxes and radio buttons drawn big and high-contrast in light and dark */ 
@@ -83,7 +86,7 @@ tr.off td{color:var(--muted);text-decoration:line-through}
 </div>
 <script>
 var API='https://script.google.com/macros/s/AKfycbz0x5-POM88EgQpNiMBkoCkGc8BZk-VKZvLAbPvV2ZCZoqyOh0ityLX392yyzWSwuCR_A/exec';
-var TOKEN=(new URLSearchParams(location.search).get('e')||'').replace(/[^a-f0-9]/gi,'');
+var TOKEN=(new URLSearchParams(location.search).get('e')||'').replace(/[^A-Za-z0-9]/g,'');
 var E=null;
 function $(i){return document.getElementById(i)}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -181,7 +184,7 @@ function submit(){
 /* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */
 var RF=false,NEWE=null;
 function touched(){return inked||!!($('fName')&&$('fName').value.trim())}
-function refresh(){if(RF||!E||TOKEN.length<20||document.visibilityState!=='visible'||($('go')&&$('go').disabled))return;RF=true;
+function refresh(){if(RF||!E||TOKEN.length<10||document.visibilityState!=='visible'||($('go')&&$('go').disabled))return;RF=true;
   call('estGet',[TOKEN]).then(function(r){RF=false;if(!r||(r.status===E.status&&r.created===E.created&&r.total===E.total))return;
     if(r.status==='signed'||E.status==='signed'||!touched()){var y=window.scrollY;E=r;draw();window.scrollTo(0,y)}else showUpd(r)}).catch(function(){RF=false})}
 function showUpd(r){NEWE=r;if($('upd'))return;var b=document.createElement('div');b.id='upd';b.className='upd';b.setAttribute('role','status');
@@ -189,7 +192,7 @@ function showUpd(r){NEWE=r;if($('upd'))return;var b=document.createElement('div'
   k.addEventListener('click',function(){E=NEWE;draw();window.scrollTo(0,0)});b.appendChild(k);document.body.prepend(b)}
 document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);setInterval(refresh,60000);
 if(window.top===window&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)){var bk=document.createElement('a');bk.href='./';bk.textContent='← Back to Job Board';bk.className='back';document.querySelector('header').prepend(bk)}
-if(TOKEN.length<20){$('app').innerHTML='<div class="load">This estimate link is not complete. Please use the full link from your text message.</div>'}
+if(TOKEN.length<10){$('app').innerHTML='<div class="load">This estimate link is not complete. Please use the full link from your text message.</div>'}
 else call('estGet',[TOKEN]).then(function(r){E=r;draw()}).catch(function(e){$('app').innerHTML='<div class="load">'+esc(e.message)+'</div>'});
 </script>
 </body>
