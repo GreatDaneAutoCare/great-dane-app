@@ -17,14 +17,20 @@
 {"@context":"https://schema.org","@type":"AutomotiveBusiness","name":"Great Dane Auto Care","url":"https://greatdaneautocare.github.io/great-dane-app/book.html","logo":"https://greatdaneautocare.github.io/great-dane-app/icon-512.png","telephone":"+1-321-408-0532","email":"cacacedane@gmail.com","foundingDate":"2024","areaServed":{"@type":"AdministrativeArea","name":"Brevard County, FL"},"description":"Mobile oil changes and light maintenance at your home or work in Brevard County, Florida."}
 </script>
 <script>
-/* Google Ads measurement. Fill these in to turn it on; leave id empty to load nothing.
-   id:   the account tag, like 'AW-123456789'
-   book: the conversion label for a submitted booking
-   call: the conversion label for a tap on the phone number */
-var ADS={id:'AW-11564190848',book:'_xfQCJmylMcdEICZnoor',call:'5AweCJyylMcdEICZnoor'};
-if(ADS.id){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+ADS.id;document.head.appendChild(g);
-  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',ADS.id)}
-function conv(label){if(ADS.id&&label&&window.gtag)gtag('event','conversion',{send_to:ADS.id+'/'+label})}
+/* Google tags. Fill these in to turn them on; leave one empty to skip it.
+   id:   the Google Ads account tag, like 'AW-123456789'
+   book: the Ads conversion label for a submitted booking
+   call: the Ads conversion label for a tap on the phone number
+   ga:   the Google Analytics measurement ID, like 'G-XXXXXXXXXX' */
+var ADS={id:'AW-11564190848',book:'_xfQCJmylMcdEICZnoor',call:'5AweCJyylMcdEICZnoor',ga:'G-8FCBL03NJC'};
+var GT=ADS.ga||ADS.id;  // one copy of Google's script serves both tags
+if(GT){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GT;document.head.appendChild(g);
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());
+  if(ADS.ga)gtag('config',ADS.ga);if(ADS.id)gtag('config',ADS.id)}
+/* A booking or a call tap: an Ads conversion, plus a matching Analytics event (generate_lead / click_to_call) */
+function conv(label){if(!window.gtag||!label)return;
+  if(ADS.id)gtag('event','conversion',{send_to:ADS.id+'/'+label});
+  if(ADS.ga)gtag('event',label===ADS.book?'generate_lead':'click_to_call',{send_to:ADS.ga})}
 </script>
 <style>
 :root{--bg:#FFFFFF;--fg:#141414;--panel:#F5F3F1;--line:#D9D4CE;--muted:#5A5550;--accent:#CE460B;--accent-fg:#FFFFFF;--display:'Bitter',Georgia,serif;color-scheme:light}
