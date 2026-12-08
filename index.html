@@ -439,6 +439,8 @@ button:active:not(:disabled):not(.bg):not(.by):not(.br),a.btn:active,.ib:active{
 button.pri:active:not(:disabled),a.btn.pri:active{box-shadow:0 1px 0 var(--pri-edge)}
 button:disabled,button[disabled]{box-shadow:none;transform:none}
 .acts{row-gap:12px}
+/* removed parts, with put back links */
+.xoff{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 12px;color:var(--muted)}.xoff .lnk{font-weight:600}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -1402,7 +1404,11 @@ function autoParts(){var out=[],seen={},oil=false,type='',cur='',oilSvc='';
   rec=true;recList().forEach(function(r){if(r.refer)return;cur=String(r.n).trim();if(Array.isArray(r.parts))r.parts.forEach(function(p){add('r_'+p[0],p[1])});else{var o0=oil;proc(cur);oil=o0}});
   return {oil:oil,type:type,parts:out,oilSvc:oilSvc}}
 function oilName(type){var w=String(X.wt||'').trim(),c=String(X.cap||'').trim();return 'Oil'+(w?' '+w:'')+(type?' '+type:'')+(c?' ('+c+' qt)':'')}
-function partLines(){var a=autoParts(),oil=a.oil?[{k:'oil',n:oilName(a.type),s:a.oilSvc,oil:true}]:[];a.parts.forEach(function(p){if(p.rec)p.ok=recOk(p.s)});return {oil:a.oil,type:a.type,lines:oil.concat(a.parts,(X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
+/* Parts come from the services; any of them can be removed (X.hide holds their keys) and put back. */
+function partLines(){var a=autoParts(),oil=a.oil?[{k:'oil',n:oilName(a.type),s:a.oilSvc,oil:true}]:[];a.parts.forEach(function(p){if(p.rec)p.ok=recOk(p.s)});
+  var hide=X.hide||[],auto=oil.concat(a.parts),off=auto.filter(function(l){return hide.indexOf(l.k)>=0}),on=auto.filter(function(l){return hide.indexOf(l.k)<0});
+  return {oil:a.oil&&hide.indexOf('oil')<0,type:a.type,off:off,lines:on.concat((X.cust||[]).map(function(c){return {k:c.k,n:c.n,cust:true}}))}}
+function partOff(k,off){X.hide=(X.hide||[]).filter(function(x){return x!==k});if(off)X.hide.push(k);if(!X.hide.length)delete X.hide;xDraw();xAuto()}
 function ppGet(k){X.pp=X.pp||{};return X.pp[k]||(X.pp[k]={})}
 function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
   var v=String(J.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('xVin').textContent=v||'No VIN given';$('xCopy').hidden=v.length!==17;
@@ -1416,7 +1422,8 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
     if(p.cust){var nm=document.createElement('input');nm.type='text';nm.placeholder='Part name';nm.value=p.n||'';nm.setAttribute('aria-label','Part name');
       nm.addEventListener('input',function(){var c=X.cust.filter(function(c){return c.k===p.k})[0];if(c)c.n=nm.value;sumDraw();xAuto()});h.appendChild(nm);
       var rm=el('button','rm','Remove');rm.type='button';rm.addEventListener('click',function(){if(!rm.dataset.sure){rm.dataset.sure='1';rm.textContent='Tap again to remove';setTimeout(function(){rm.dataset.sure='';rm.textContent='Remove'},3000);return}X.cust=X.cust.filter(function(c){return c.k!==p.k});if(X.pp)delete X.pp[p.k];xDraw();xAuto()});h.appendChild(rm)}
-    else{var hb=el('b','',p.n);if(p.oil)hb.id='xOilName';h.appendChild(hb);if(p.rec)h.appendChild(el('small','rtag'+(p.ok?' ok':''),p.ok?'Approved recommendation':'Recommendation, not approved yet'))}
+    else{var hb=el('b','',p.n);if(p.oil)hb.id='xOilName';h.appendChild(hb);if(p.rec)h.appendChild(el('small','rtag'+(p.ok?' ok':''),p.ok?'Approved recommendation':'Recommendation, not approved yet'));
+      var ra=el('button','rm','Remove');ra.type='button';ra.setAttribute('aria-label','Remove '+p.n);ra.addEventListener('click',function(){partOff(p.k,true)});h.appendChild(ra)}
     r.appendChild(h);
     var g=el('div','prg');
     function inp(ph,key,mode){var e=document.createElement('input');e.type='text';if(mode)e.inputMode=mode;e.placeholder=ph;e.value=d[key]||'';e.setAttribute('aria-label',(p.n||'Part')+' '+ph);e.addEventListener('input',function(){d[key]=e.value;find();if(key==='pr'){sumUpdate()}xAuto()});return e}
@@ -1437,6 +1444,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
     sel.addEventListener('input',function(){d.st=sel.value;find();var m=storeAddr(d.st,d);if(m&&(!(d.sa||'').trim()||d.saAuto)){d.sa=m;d.saAuto=1;ai.value=m}else if(d.saAuto&&!m){d.sa='';ai.value='';delete d.saAuto}adUpd();xAuto()});find();adUpd();
     var dg=el('div','prg2');dg.appendChild(pn);dt.appendChild(dg);g.appendChild(sel);if(pr)g.appendChild(pr);else sel.style.gridColumn='1/-1';r.appendChild(g);var ar=el('div','qaddr sar');ar.appendChild(ai);ar.appendChild(ad);r.appendChild(ar);
     if(p.oil){var og=el('div','prg oilp');[['p5','5 qt jug $'],['p1','1 qt bottle $']].forEach(function(o){var lb=document.createElement('label');lb.appendChild(el('small','',o[1].replace(' $','')));lb.appendChild(inp(o[1],o[0],'decimal'));og.appendChild(lb)});r.appendChild(og);var q=el('p','hint','');q.id='xOilQ';r.appendChild(q)}var fr=el('div','acts');fr.appendChild(a);r.appendChild(fr);r.appendChild(dt);box.appendChild(r)});
+  if(P.off.length){var ob=el('div','xoff');ob.appendChild(el('small','','Removed:'));P.off.forEach(function(p){var b=el('button','lnk','Put back '+p.n);b.type='button';b.addEventListener('click',function(){partOff(p.k,false)});ob.appendChild(b)});box.appendChild(ob)}
   sumDraw();recDraw();xLinks();oilUpd()}
 /* store addresses: remembered per store name on this device, and shared between parts on the same job */
 function storeKey(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
