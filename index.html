@@ -431,11 +431,11 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 :root{--btn:#FFFFFF;--btn-edge:#141414;--pri-edge:#8A2F07}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--btn:#36322E;--btn-edge:#F3F0EC;--pri-edge:#9C3A10}}
 :root[data-theme="dark"]{--btn:#36322E;--btn-edge:#F3F0EC;--pri-edge:#9C3A10}
-button:not(.on):not(.card):not(.mk):not(.flag):not(.open):not(.lnk):not(.x):not(.rm):not(.qx):not(.pri),a.btn:not(.pri),.ib{background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge);font-weight:700;color:var(--fg);transition:transform .05s,box-shadow .05s}
+button:not(.on):not(.card):not(.mk):not(.flag):not(.open):not(.lnk):not(.x):not(.rm):not(.qx):not(.pri):not(.bg):not(.by):not(.br),a.btn:not(.pri),.ib{background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge);font-weight:700;color:var(--fg);transition:transform .05s,box-shadow .05s}
 button.pri,a.btn.pri{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);font-weight:700}
 #vJob .tabs button:not(.on){background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge)}
 #vJob .tabs button.on{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge)}
-button:active:not(:disabled),a.btn:active,.ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-edge)}
+button:active:not(:disabled):not(.bg):not(.by):not(.br),a.btn:active,.ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-edge)}
 button.pri:active:not(:disabled),a.btn.pri:active{box-shadow:0 1px 0 var(--pri-edge)}
 button:disabled,button[disabled]{box-shadow:none;transform:none}
 .acts{row-gap:12px}
