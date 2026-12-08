@@ -423,6 +423,22 @@ input[type=checkbox]:checked,input[type=radio]:checked{background:var(--accent);
 input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
 input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
 input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* suggest other times */
+#altBox{margin-top:10px}.appt .ar.alt{grid-template-columns:1fr 1fr auto;align-items:center}.appt .ar.alt+.awarn{margin-top:4px}
+@media (max-width:420px){.appt .ar.alt{grid-template-columns:1fr 1fr}.appt .ar.alt button{grid-column:1/-1}}
+
+/* pressable look: raised, filled buttons with a solid edge, so anything tappable reads as a button */
+:root{--btn:#FFFFFF;--btn-edge:#141414;--pri-edge:#8A2F07}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--btn:#36322E;--btn-edge:#F3F0EC;--pri-edge:#9C3A10}}
+:root[data-theme="dark"]{--btn:#36322E;--btn-edge:#F3F0EC;--pri-edge:#9C3A10}
+button:not(.on):not(.card):not(.mk):not(.flag):not(.open):not(.lnk):not(.x):not(.rm):not(.qx):not(.pri),a.btn:not(.pri),.ib{background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge);font-weight:700;color:var(--fg);transition:transform .05s,box-shadow .05s}
+button.pri,a.btn.pri{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);font-weight:700}
+#vJob .tabs button:not(.on){background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge)}
+#vJob .tabs button.on{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge)}
+button:active:not(:disabled),a.btn:active,.ib:active{transform:translateY(2px);box-shadow:0 1px 0 var(--btn-edge)}
+button.pri:active:not(:disabled),a.btn.pri:active{box-shadow:0 1px 0 var(--pri-edge)}
+button:disabled,button[disabled]{box-shadow:none;transform:none}
+.acts{row-gap:12px}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -476,7 +492,17 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
       <div class="ar"><input type="date" id="aDate" aria-label="Appointment date"><input type="time" id="aTime" step="900" aria-label="Appointment time"><select id="aDur" aria-label="How long the job takes"></select></div>
       <p class="awarn" id="aWarn" role="status"></p>
       <div class="acts" style="margin-top:6px"><button type="button" id="aSave" class="pri">Set appointment</button><button type="button" id="aClear" hidden>Clear</button></div>
-      <p class="hint" id="aInfo"></p></div>
+      <p class="hint" id="aInfo"></p>
+      <div id="altBox"><button type="button" id="altTog" class="btn sm">Their time doesn&rsquo;t work? Suggest other times</button>
+        <div id="altF" hidden>
+          <div class="meta" style="margin-top:10px">Other times to offer</div>
+          <div class="ar alt"><input type="date" id="alt0d" aria-label="First other day"><input type="time" id="alt0t" step="900" aria-label="First other time"><button type="button" class="btn sm" id="alt0u">Book this time</button></div>
+          <p class="awarn" id="alt0w" role="status"></p>
+          <div class="ar alt"><input type="date" id="alt1d" aria-label="Second other day"><input type="time" id="alt1t" step="900" aria-label="Second other time"><button type="button" class="btn sm" id="alt1u">Book this time</button></div>
+          <p class="awarn" id="alt1w" role="status"></p>
+          <div class="acts"><a id="altSms" class="btn pri">Text these times</a><button type="button" id="altClr" class="btn sm">Clear</button></div>
+          <p class="hint" id="altHint">The quote text offers these times too. When they pick one, tap Book this time.</p>
+        </div></div></div>
     <div class="meta" style="margin-top:12px">Quote lines</div>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
@@ -1000,7 +1026,7 @@ function clashes(j,start,dur){var s=start.getTime(),e=s+dur*60000,out=[];
   JOBS.forEach(function(o){if(o===j||o.ts===j.ts||!o.appt||(o.done&&o.paid!==''&&o.paid!=null))return;var d=apptDate(o.appt);if(!d)return;
     var os=d.getTime(),oe=os+(Number(o.dur)||60)*60000;if(s<oe+TRAVEL*60000&&os<e+TRAVEL*60000)out.push(o)});return out}
 (function(){var s=$('aDur');[15,30,45,60,75,90,120,150,180,240].forEach(function(m){var o=el('option','',m<60?m+' min':(m%60?Math.floor(m/60)+' hr '+(m%60)+' min':(m/60)+(m===60?' hour':' hours')));o.value=m;s.appendChild(o)})})();
-function renderAppt(){if(!J)return;var d=J.appt?apptDate(J.appt):reqDate(J),m=jobMin(J);
+function renderAppt(){if(!J)return;if(typeof altDraw==='function')altDraw();var d=J.appt?apptDate(J.appt):reqDate(J),m=jobMin(J);
   $('aDate').value=d?isoLocal(d).slice(0,10):'';$('aTime').value=d?isoLocal(d).slice(11,16):'';
   var near=[15,30,45,60,75,90,120,150,180,240].reduce(function(a,b){return Math.abs(b-m)<Math.abs(a-m)?b:a});$('aDur').value=String(near);
   $('aClear').hidden=!J.appt;$('aSave').textContent=J.appt?'Update appointment':'Set appointment';
@@ -1092,7 +1118,7 @@ function qAuto(){qDirty=true;clearTimeout(qT);qT=setTimeout(qFlush,1000);$('jMsg
 async function qFlush(){
   clearTimeout(qT);if(!J||!qDirty)return;if(qBusy)return;
   qDirty=false;qBusy=true;var j0=J,keep=qKeep();
-  try{var r=await gs('saveQuote',[j0.row,j0.ts,JSON.stringify({lines:keep})]);
+  try{var q={lines:keep};if(Q.alt&&Q.alt.length)q.alt=Q.alt;var r=await gs('saveQuote',[j0.row,j0.ts,JSON.stringify(q)]);
     if(r&&J===j0){Object.assign(J,r);QSAVED=true;$('jMsg').textContent='Quote saved. Total '+money(qCust())+'.';estMake()}}
   catch(e){if(J===j0)$('jMsg').textContent='Could not save the quote: '+errText(e)}
   qBusy=false;if(qDirty)qFlush()}
@@ -1121,9 +1147,32 @@ function cleanN(n){return String(n==null?'':n).replace(/\s+-\s+(?:(?:From|Starti
 function hasOwn(){return /^\s*y/i.test(String(J&&J.own||''))}
 function quoteText(){
   var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,u=J.est&&J.est.url;
-  var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?');
+  var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(altLine()||(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?'));
   var names=Q.lines.filter(function(l){return String(l.n).trim()}).map(function(l){return '- '+cleanN(l.n)}).join('\n');
   return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')}
+/* ---------- other times to offer when the customer's time doesn't work ---------- */
+/* Q.alt holds up to two times ('2026-12-09T10:00'); they are saved with the quote, so they are there when the customer replies. */
+function altList(){return (Q.alt||[]).map(apptInfo).filter(Boolean)}
+function altLine(){var L=altList();if(!L.length)return '';var w=whenInfo(),s=L.map(function(a){return a.day+' at '+a.time});
+  return (w?'I’m not able to make '+w.day+' at '+w.time+', but I have ':'I have ')+(s.length>1?s[0]+' or '+s[1]:s[0])+' open. '+(s.length>1?'Do either of those work for you?':'Does that work for you?')}
+function altText(){return 'Hi '+first(J.name)+', it’s Dane with Great Dane Auto Care. Thanks for booking. '+(altLine()||'[pick other times on the Quote tab]')}
+function altRead(){Q.alt=[0,1].map(function(i){var d=$('alt'+i+'d').value,tm=$('alt'+i+'t').value;return d&&tm?d+'T'+tm:''});if(!Q.alt[0]&&!Q.alt[1])Q.alt=[]}
+function altDraw(fill){if(!J)return;var a=Q.alt||[];
+  if(fill){[0,1].forEach(function(i){var d=apptDate(a[i]);$('alt'+i+'d').value=d?isoLocal(d).slice(0,10):'';$('alt'+i+'t').value=d?isoLocal(d).slice(11,16):''});$('altF').hidden=!altList().length}
+  [0,1].forEach(function(i){var w=$('alt'+i+'w'),d=apptDate(a[i]);w.textContent='';w.className='awarn';$('alt'+i+'u').disabled=!d;if(!d)return;
+    var c=clashes(J,d,jobMin(J));if(c.length){w.className='awarn bad';w.textContent='Overlaps with '+c.map(function(o){return o.name+' at '+apptInfo(o.appt).time}).join(', ')+' (including drive time).'}
+    else{w.className='awarn ok';w.textContent='Open.'}});
+  var has=altList().length>0;$('altSms').hidden=!has;$('altClr').hidden=!has&&!$('alt0d').value&&!$('alt1d').value;
+  if(has)$('altSms').href=sms(J.phone,altText());
+  $('altHint').textContent=J.appt?'An appointment is set, so the quote text says that time instead.':'The quote text offers these times too. When they pick one, tap Book this time.';
+  $('altTog').setAttribute('aria-expanded',String(!$('altF').hidden))}
+function altChange(){altRead();altDraw();qMsgAuto();qAuto()}
+['alt0d','alt0t','alt1d','alt1t'].forEach(function(i){$(i).addEventListener('change',altChange)});
+$('altTog').addEventListener('click',function(){$('altF').hidden=!$('altF').hidden;altDraw();if(!$('altF').hidden)$('alt0d').focus()});
+$('altClr').addEventListener('click',function(){Q.alt=[];altDraw(true);$('altF').hidden=false;qMsgAuto();qAuto()});
+[0,1].forEach(function(i){$('alt'+i+'u').addEventListener('click',function(){var d=apptDate((Q.alt||[])[i]);if(!d)return;
+  $('aDate').value=isoLocal(d).slice(0,10);$('aTime').value=isoLocal(d).slice(11,16);apptCheck();$('aSave').click();
+  Q.alt=[];altDraw(true);qAuto()})});
 /* ---------- Florida estimate (customer signs on their phone) ---------- */
 /* In the installed app a link to the estimate page would take over the window with no way back, so it opens in a viewer with Close. */
 var STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -1205,7 +1254,7 @@ function renderQuote(){
   var wi=whenInfo();$('qWhen').textContent=[wi?wi.day+', '+wi.time:J.when].filter(Boolean).join(' - ');addrDraw();
   $('qCost').value=J.parts===''||J.parts==null?'':J.parts;$('qTexted').checked=!!J.texted;
   $('qMsg').dataset.edited='';$('qMsg').value='';
-  Q={lines:parseSvc(J.svc)};QSAVED=false;QREADY=false;qPickFill();qDraw();estDraw()}
+  Q={lines:parseSvc(J.svc),alt:[]};QSAVED=false;QREADY=false;qPickFill();qDraw();estDraw();altDraw(true)}
 var STOP={and:1,change:1,replacement:1,replace:1,the:1,of:1,per:1,axle:1,includes:1,disposal:1,service:1};
 function toks(s){return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').split(/[^a-z0-9]+/).filter(function(w){return w&&!STOP[w]}).map(function(w){return w.length>3?w.replace(/s$/,''):w})}
 function priceFor(name){var t=toks(name),best=null,bs=0;
@@ -1216,8 +1265,8 @@ async function loadQuote(){
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
   try{var raw=await gs('getQuote',[J.ts]);if(J!==j0)return;
-    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines};QSAVED=true;if(qReprice())qAuto();qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
-    else{if(!Q.lines.length||Q.lines.some(function(l){return l.u}))Q={lines:parseSvc(J.svc)};
+    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines,alt:Array.isArray(q.alt)?q.alt:[]};QSAVED=true;altDraw(true);qMsgAuto();if(qReprice())qAuto();qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
+    else{if(!Q.lines.length||Q.lines.some(function(l){return l.u}))Q={lines:parseSvc(J.svc),alt:Q.alt||[]};
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var it=priceFor(l.n);if(it){if(it.h>0){l.h=Number(it.h);l.p=r2(l.h*laborRate())}else l.p=Number(it.p);ch=true}}});qReprice();qDraw();if(ch)qAuto()}}
   catch(e){}
   if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
@@ -1233,6 +1282,7 @@ $('qFee').addEventListener('click',function(){
 /* ---------- text scripts ---------- */
 var SCRIPTS=[
  ['Quote',function(){return quoteText()}],
+ ['Suggest other times',function(){return altText()}],
  ['Recommendations from the inspection',function(){return irText()||'[Tap a red square on the Inspection tab to add recommendations. They fill in here.]'}],
  ['Quote follow-up (no reply yet)',function(){return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care, following up on your estimate'+(J.est&&J.est.url?': '+J.est.url:'.')+'\nReply with a day and time that work and I\u2019ll come to you.'}],
  ['Appointment confirmation',function(){var ap=J.appt?apptInfo(J.appt):null,w=ap||whenInfo();return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. You\u2019re confirmed for '+(w?w.day+' at '+w.time:'[day and time]')+(J.loc?' at '+J.loc:'')+'. I\u2019ll text when I\u2019m on my way.'}],
@@ -1467,7 +1517,7 @@ async function loadMsgs(){
     if(raw){var o=JSON.parse(raw)||{};M.log=(Array.isArray(o.log)?o.log:[]).concat(early);M.follow=M.follow||o.follow||''}
     M.loaded=true;mDraw();payVis();if(early.length)mAuto()}catch(e){if(J===j0)$('mMsg').textContent=errText(e)}}
 $('mReply').addEventListener('click',function(){mAdd('in',$('mIn').value);$('mIn').value=''});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['altSms','Other times']].forEach(function(p){
   $(p[0]).addEventListener('click',function(){
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';
     try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(e){}
@@ -1521,7 +1571,7 @@ $('twGo').addEventListener('click',async function(){var b=this;b.disabled=true;$
     if(typeof renderNext==='function')renderNext()}
   catch(e){$('twErr').textContent=errText(e)}b.disabled=false});
 $('twPhone').addEventListener('click',function(){mAdd('sent',$('twMsg').value,twTag);twClose()});
-[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report']].forEach(function(p){
+[['qSms','Quote'],['pBill','Bill'],['pRev','Review request'],['iSms','Inspection report'],['altSms','Other times']].forEach(function(p){
   $(p[0]).addEventListener('click',function(e){if(!twOn())return;e.preventDefault();e.stopImmediatePropagation();
     var h=this.getAttribute('href')||'',i=h.indexOf('body='),t='';try{t=i>=0?decodeURIComponent(h.slice(i+5)):''}catch(x){}
     twOpen(t,p[1],p[0])},true)});
