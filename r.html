@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Great Dane Auto Care</title><link rel="icon" href="favicon.png">
+<style>:root{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:32px 20px;text-align:center}b{display:block;font-size:20px;margin-bottom:8px}#m{max-width:420px;margin:0 auto}</style>
+</head><body>
+<!-- Short link: r?CODE looks up the report or invoice link and opens it -->
+<div id="m"><b>Great Dane Auto Care</b><span id="t">Opening your document&hellip;</span></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbz0x5-POM88EgQpNiMBkoCkGc8BZk-VKZvLAbPvV2ZCZoqyOh0ityLX392yyzWSwuCR_A/exec';
+var c=location.search.slice(1).split('&')[0].replace(/[^A-Za-z0-9]/g,''),t=document.getElementById('t');
+function fail(s){t.textContent=s+' Questions? Text 321-408-0532.'}
+if(c.length<6)fail('This link is not complete. Please use the full link from your text message.');
+else fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'go',args:[c]}),redirect:'follow'})
+  .then(function(r){return r.text()}).then(function(x){var d=JSON.parse(x);if(!d.ok)throw new Error(d.error||'This link is not valid.');
+    if(!/^https:\/\/(drive|docs)\.google\.com\//.test(d.result))throw new Error('This link is not valid.');location.replace(d.result)})
+  .catch(function(e){fail(e&&e.message&&!/JSON|fetch/i.test(e.message)?e.message:'We could not open this right now. Please try again in a minute.')});
+</script>
+</body></html>
