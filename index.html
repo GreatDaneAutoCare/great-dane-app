@@ -772,7 +772,7 @@ $('bLink').addEventListener('click',async function(){
   var btn=this;btn.disabled=true;say('Building PDF...');
   try{clearTimeout(saveT);await flush();var f=await makePdf();say('Uploading to Drive...');
     var url=await gs('uploadReport',[J.row,J.ts,f.b64,f.name,summary()]);
-    J.report=url;J.insp=summary();S.rep=repSig();touch();say('Report made and saved on this customer\'s row.');renderInsp()}
+    J.report=url;J.insp=summary();S.rep=repSig();touch();say('Report made and saved on this customer\'s row.');renderInsp();renderNext()}
   catch(e){say('Could not finish: '+errText(e))}
   btn.disabled=false;insSendDraw()});
 /* ---------- one way to send the inspection: only when every item is marked and the report matches ---------- */
@@ -968,7 +968,16 @@ async function openJob(j){
   catch(e){S=newIns(j);say('Could not load the saved inspection: '+errText(e))}
   irDraw();paint();renderNext();window.scrollTo(0,0)}
 /* next-step card: one obvious button for what to do now */
+/* Quoted jobs go parts -> inspection -> work done, decided by what is finished, not by which tab is open,
+   so the button never sends you to a tab whose button sends you back. */
+function partsReady(){if(!XREADY)return false;if(num(J.parts)>0||(X.rec&&X.rec.length))return true;
+  try{return xSnapshot().filter(function(o){return String(o.n||'').trim()}).every(function(o){return o.pr!==''&&o.pr!=null})}catch(e){return true}}
+function quotedStep(){if(J.report)return 'work';if(TAB==='i')return 'insp';return partsReady()?'insp':'parts'}
 function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=false;
+  if(s==='quoted'){var qs=quotedStep(),Q3={parts:['Get the parts','Prices and stores are on the Parts tab. Snap the receipt when you buy them.','Open parts','x'],
+      insp:['Do the inspection','Mark every item, then make the report and text it. Skipping it? Check Work done on the Pay tab.','Open inspection','i'],
+      work:['Finish the job','When the work is done, mark it done to bill the customer.','Mark work done','']}[qs];
+    $('nextT').textContent=Q3[0];$('nextS').textContent=Q3[1];$('nextBtn').textContent=Q3[2];$('nextBtn').hidden=!!Q3[3]&&TAB===Q3[3];return}
   var map={new:['Price the quote and text it','Prices fill in from your price list. Check them, then tap Text the quote.','Go to quote'],
     quoted:['Get the parts, then do the job','Parts are listed for you. Do the inspection while you work.','Open parts'],
     bill:['Get paid','A pay link is made for the total. Text the bill before you leave.','Open pay'],
@@ -982,7 +991,7 @@ function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=fa
   $('nextT').textContent=m[0];$('nextS').textContent=m[1];$('nextBtn').textContent=lab;$('nextBtn').hidden=hide}
 $('nextBtn').addEventListener('click',function(){var s=stage(J);
   if(s==='new'){if(TAB==='q'){nextSend('qSms')}else{tab('q');$('qLines').scrollIntoView({behavior:'smooth',block:'start'})}}
-  else if(s==='quoted'){if(TAB==='x')tab('i');else tab('x')}
+  else if(s==='quoted'){var qs=quotedStep();if(qs==='parts')tab('x');else if(qs==='insp')tab('i');else{tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}}
   else if(s==='bill'){if(TAB==='p'){nextSend('pBill')}else tab('p')}
   else if(s==='finish'){tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}
   else {tab('p');nextSend('pRev')}});
@@ -1435,7 +1444,7 @@ function storeMem(n,a){var k=storeKey(n);a=String(a||'').trim();if(!k)return;try
 function storeAddr(n,self){var k=storeKey(n);if(!k)return '';var pp=(X&&X.pp)||{};
   for(var q in pp){var o=pp[q];if(o&&o!==self&&storeKey(o.st)===k&&(o.sa||'').trim()&&!o.saAuto)return o.sa.trim()}
   try{return JSON.parse(localStorage.getItem('gdStoreAddr')||'{}')[k]||''}catch(e){return ''}}
-function xAuto(){oilUpd();sumUpdate();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
+function xAuto(){oilUpd();sumUpdate();renderNext();clearTimeout(xT);$('xMsg').textContent='Saving...';xT=setTimeout(xFlush,1000)}
 function xSnapshot(){try{var pl=partLines(),out=[];
   pl.lines.forEach(function(l){var d=(X.pp&&X.pp[l.k])||{},lo=l.oil?lineAuto('oil'):null,o={n:l.n||'Part',st:(d.st||'').trim(),pr:l.oil?(lo===null?'':lo):(d.pr||''),pn:(d.pn||'').trim(),s:l.s||''};if((d.sa||'').trim())o.sa=d.sa.trim();if(l.rec)o.rec=1;out.push(o)});
   return out}catch(e){return X.list||[]}}
@@ -1444,7 +1453,7 @@ async function xFlush(){clearTimeout(xT);xT=null;X.list=xSnapshot();var j0=J,bod
 var XREADY=false;
 async function loadParts(){
   X={};XREADY=false;xDraw();xDecDraw('Looking up...');var j0=J;
-  try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true;if(TAB==='p')payLinks()}catch(e){}
+  try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true;renderNext();if(TAB==='p')payLinks()}catch(e){}
   if(J===j0){profit();qRepriceSave();recRepriceSave()}
   if(J===j0)xDecode(false)}
 ['xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
