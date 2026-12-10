@@ -935,7 +935,8 @@ async function loadJobs(){
 function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J.override!=null?Number(J.override):Number(J.quote)||0)}
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
-function billText(){var tot=amt();return 'Hi '+first(J.name)+', thanks for choosing Great Dane Auto Care. Your total is '+money(tot)+'.'+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
+/* One text at the end: the inspection report, the invoice and the pay link together. */
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', all done on your '+(ymm(J)||'vehicle')+'. Thanks for choosing Great Dane Auto Care!'+(J.report?'\nInspection report: '+J.report:'')+'\nTotal: '+money(tot)+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
 function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
 /* The invoice is a PDF, so it is remade whenever anything on it changes: amount, quote lines, parts, odometer, plate, pay link, paid or how they paid. */
 function invKey(){var s=[amt(),X.odo||'',X.tag||'',payUrl(),$('pPaid').checked?1:0,$('pMethod').value,JSON.stringify((Q.lines||[]).map(function(l){return [l.n,l.p,l.q||'']})),JSON.stringify(xSnapshot(),function(k,v){return k==='sa'?undefined:v}),JSON.stringify(J.rest&&J.rest.approved||null)].join('|'),h=5381;
@@ -982,7 +983,7 @@ function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=fa
     $('nextT').textContent=Q3[0];$('nextS').textContent=Q3[1];$('nextBtn').textContent=Q3[2];$('nextBtn').hidden=!!Q3[3]&&TAB===Q3[3];return}
   var map={new:['Price the quote and text it','Prices fill in from your price list. Check them, then tap Text the quote.','Go to quote'],
     quoted:['Get the parts, then do the job','Parts are listed for you. Do the inspection while you work.','Open parts'],
-    bill:['Get paid','A pay link is made for the total. Text the bill before you leave.','Open pay'],
+    bill:['Get paid','One text before you leave: inspection report, invoice and pay link.','Open pay'],
     finish:['Mark the work done','Payment is recorded. Check Work done to close the job.','Mark done'],
     done:['Ask for a review','Happy customers bring the next ones.','Text review request']};
   var m=map[s],here={new:'q',quoted:'x',bill:'p',finish:'p',done:'p'}[s]===TAB,lab=m[2];
