@@ -1365,6 +1365,8 @@ $('pPaid').addEventListener('change',function(){if(this.checked){$('pDone').chec
 $('pDone').addEventListener('change',payAuto);
 /* ---------- parts page ---------- */
 var X={},xT=null;
+/* AutoZone is the go-to store: new part lines and receipts start with it, and Find searches it unless another store is typed. */
+var MAIN_STORE='AutoZone';
 var STORES=[['AutoZone','https://www.autozone.com/searchresult?searchText='],['O\'Reilly','https://www.oreillyauto.com/search?q='],['Advance','https://shop.advanceautoparts.com/web/SearchResults?searchTerm='],['NAPA','https://www.napaonline.com/en/search?text='],['Amazon','https://www.amazon.com/s?k='],['RockAuto','https://www.rockauto.com/']];
 function engStr(d){if(!d)return '';var p=[];if(d.disp&&!isNaN(Number(d.disp)))p.push(Number(d.disp).toFixed(1)+'L');if(d.cyl)p.push(d.cyl+'-cyl');if(d.turbo&&/turbo/i.test(d.turbo))p.push('Turbo');if(d.fuel&&!/^gasoline$/i.test(d.fuel))p.push(d.fuel);return p.join(' ')}
 function trimStr(d){return d?[d.trim,d.series&&d.series!==d.trim?d.series:''].filter(Boolean).join(' '):''}
@@ -1429,6 +1431,7 @@ function xDraw(){$('xNotesW').hidden=!String((X&&X.notes)||'').trim();
     var g=el('div','prg');
     function inp(ph,key,mode){var e=document.createElement('input');e.type='text';if(mode)e.inputMode=mode;e.placeholder=ph;e.value=d[key]||'';e.setAttribute('aria-label',(p.n||'Part')+' '+ph);e.addEventListener('input',function(){d[key]=e.value;find();if(key==='pr'){sumUpdate()}xAuto()});return e}
     var pn=inp('Part # or brand','pn'),pr=p.oil?null:inp('Price $','pr','decimal');
+    if(d.st==null){d.st=MAIN_STORE;var ma=storeAddr(MAIN_STORE,d);if(ma&&!(d.sa||'').trim()){d.sa=ma;d.saAuto=1}}
     var sel=document.createElement('input');sel.type='text';sel.placeholder='Store (type it in)';sel.autocomplete='off';sel.value=d.st||'';sel.setAttribute('aria-label',(p.n||'Part')+' store');
     var a=el('a','btn','Find');a.target='_blank';a.rel='noopener';
     var dt=document.createElement('details');dt.className='pd';var sm=document.createElement('summary');dt.appendChild(sm);
@@ -1628,7 +1631,7 @@ function recDraw(){
   if(!document.getElementById('recStores')){var dl=document.createElement('datalist');dl.id='recStores';REC_STORES.forEach(function(s){var o=document.createElement('option');o.value=s;dl.appendChild(o)});document.body.appendChild(dl)}
   var t=el('div','tot');t.id='xRecTot';box.appendChild(t);recTot()}
 function recTot(){var n=0,c=0;(X.rec||[]).forEach(function(r){var v=pNum(r.amt);if(v!==null)n+=v;c++});var t=$('xRecTot');if(t)t.textContent=c?(c+' receipt'+(c>1?'s':'')+', total '+money(Math.round(n*100)/100)):'No receipts yet.'}
-$('xRecAdd').addEventListener('click',function(){X.rec=X.rec||[];X.rec.push({store:'',amt:'',no:'',date:today(),url:''});recDraw();xAuto()});
+$('xRecAdd').addEventListener('click',function(){X.rec=X.rec||[];X.rec.push({store:MAIN_STORE,amt:'',no:'',date:today(),url:''});recDraw();xAuto()});
 $('xRecFile').addEventListener('change',async function(){
   var f=this.files[0],r=recPick;this.value='';if(!f||!r)return;$('xMsg').textContent='Uploading receipt...';
   try{var d=await shrink(f,1800);var o=await gs('saveReceiptPhoto',[d.split(',')[1],'receipt-'+(J.jobNo||'job')+'-'+Date.now()+'.jpg']);r.url=o.url;recDraw();xAuto()}
