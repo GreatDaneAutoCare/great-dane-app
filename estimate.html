@@ -39,9 +39,6 @@ p.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}
 label.f{display:block;font-weight:600;font-size:13px;margin:14px 0 4px}
 input[type=text],input[type=number],select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 .cap input{width:120px}
-.pad{position:relative;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none;height:170px}
-.pad canvas{display:block;width:100%;height:100%;border-radius:10px}
-.pad span{position:absolute;left:14px;bottom:10px;color:#9a948e;font-size:13px;pointer-events:none}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:12px 16px;cursor:pointer}
 button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);width:100%;font-size:17px;padding:15px;margin-top:16px}
@@ -109,7 +106,7 @@ function draw(){
   document.title=(REC?'Recommended work':(signed?'Signed estimate':'Your estimate'))+(j.no?' #'+j.no:'')+' | Great Dane Auto Care';
   var h='';
   if(REC)h+='<h2 style="margin-top:0;font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg)">Recommended work from your inspection</h2><p class="m" style="margin:0 0 10px">'+(signed?'Here is what you approved.':'Check the items you would like done, then sign below. Nothing is done or billed without your approval.')+'</p>';
-  if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+' · Payment: '+esc(sg.pay||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
+  if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
   h+='<div class="sum"><div class="sumd"><div class="k">Service scheduled for</div><div class="big">'+esc(prettyDate(E.when)||'To be scheduled')+'</div><div class="m">'+(j.loc?'At '+esc(j.loc)+'. ':'')+'We come to you. This is also the proposed completion date.</div></div>'+
      '<div class="sumt"><div class="k">'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</div><div class="big" id="totTop">'+money(REC&&signed&&sg.approved?sg.total:E.total)+'</div></div></div>';
   h+='<div class="m" style="margin-top:12px">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
@@ -141,7 +138,6 @@ function curTotal(){return E.kind==='rec'?selTotal().t:E.total}
 function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);if($('subAmt'))$('subAmt').textContent=money(s.s+s.f);if($('taxAmt'))$('taxAmt').textContent=money(s.x);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
-  h+='<label class="f" for="fPay">How do you plan to pay?</label><select id="fPay"><option value="Card or pay link">Card</option><option value="Cash">Cash</option></select>';
   h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option></select>';
   if(over){h+='<div id="ntc"'+(E.total>150?'':' hidden')+'><h2>Florida estimate notice</h2><div class="notice" role="group" aria-label="Florida written estimate notice">'+
     '<p>Please read carefully, check one of the statements below, and sign:</p>'+
@@ -149,25 +145,15 @@ function form(){
     '<label class="opt"><input type="radio" name="ch" value="A"><span>I request a written estimate.</span></label>'+
     '<label class="opt"><input type="radio" name="ch" value="B"><span>I do not request a written estimate as long as the repair costs do not exceed <span class="cap">$<input id="fCap" type="number" inputmode="decimal" min="1" step="1" value="'+Math.ceil(E.total)+'" aria-label="Most the repair may cost"></span>. The shop may not exceed this amount without my written or oral approval.</span></label>'+
     '<label class="opt"><input type="radio" name="ch" value="C"><span>I do not request a written estimate.</span></label></div></div>'}
-  h+='<h2>Sign to approve</h2><label class="f" for="fName">Your full name</label><input id="fName" type="text" autocomplete="name" autocapitalize="words">';
-  h+='<label class="f">Sign with your finger</label><div class="pad"><canvas id="pad" aria-label="Signature box"></canvas><span id="padHint">Sign here</span></div><div class="row"><button type="button" id="clr">Clear</button></div>';
+  h+='<h2>Approve</h2><label class="f" for="fName">Type your full name to sign</label><input id="fName" type="text" autocomplete="name" autocapitalize="words">';
   h+='<label class="chk"><input type="checkbox" id="fAgree"><span>'+(E.kind==='rec'?'I approve the checked work above':'I approve the work and estimate above')+' and agree to sign electronically. My electronic signature counts the same as signing on paper.</span></label>';
-  h+='<div class="err" id="err" role="alert"></div><button type="button" class="pri" id="go">Sign and approve</button>';
+  h+='<div class="err" id="err" role="alert"></div><button type="button" class="pri" id="go">Approve</button>';
   return h}
-var inked=false;
+var inked=false;  /* no drawn signature: the typed name and the agree box are the signature */
 function wire(){
-  var c=$('pad'),x=c.getContext('2d'),down=false,last=null;
-  function size(){var r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);x.setTransform(d,0,0,d,0,0);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';inked=false;$('padHint').hidden=false}
-  size();window.addEventListener('resize',function(){if(!inked)size()});
-  function pt(e){var r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-  c.addEventListener('pointerdown',function(e){e.preventDefault();c.setPointerCapture(e.pointerId);down=true;last=pt(e);x.beginPath();x.arc(last.x,last.y,1.1,0,7);x.fillStyle='#111';x.fill();inked=true;$('padHint').hidden=true});
-  c.addEventListener('pointermove',function(e){if(!down)return;e.preventDefault();var p=pt(e);x.beginPath();x.moveTo(last.x,last.y);x.lineTo(p.x,p.y);x.stroke();last=p});
-  ['pointerup','pointercancel','pointerleave'].forEach(function(t){c.addEventListener(t,function(){down=false})});
-  $('clr').addEventListener('click',size);
   var cap=$('fCap');if(cap){cap.addEventListener('focus',function(){var b=document.querySelector('input[name=ch][value=B]');if(b)b.checked=true});cap.addEventListener('input',function(){cap.dataset.ed='1'})}
   document.querySelectorAll('.rk').forEach(function(c){c.addEventListener('change',retotal)});if(E.kind==='rec')retotal();
   $('go').addEventListener('click',submit)}
-function sigPng(){var c=$('pad'),o=document.createElement('canvas'),w=600,h=Math.round(600*c.height/c.width);o.width=w;o.height=h;var g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(c,0,0,w,h);return o.toDataURL('image/png')}
 function submit(){
   var err=$('err');err.textContent='';
   var name=$('fName').value.trim(),ch=document.querySelector('input[name=ch]:checked'),cap=$('fCap')?$('fCap').value:'';
@@ -175,12 +161,11 @@ function submit(){
   if(ct>150&&!ch){err.textContent='Please check one of the statements in the Florida estimate notice.';return}
   if(ch&&ch.value==='B'&&!(Number(cap)>0)){err.textContent='Please enter the dollar amount the repair may not go over.';return}
   if(name.length<2){err.textContent='Please type your full name.';$('fName').focus();return}
-  if(!inked){err.textContent='Please sign in the box with your finger.';return}
   if(!$('fAgree').checked){err.textContent='Please check the box to approve and sign electronically.';return}
-  var b=$('go');b.disabled=true;b.textContent='Saving your signature...';
-  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,pay:$('fPay').value,parts:$('fParts').value,agree:true,ver:E.created||'',sig:sigPng(),approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
+  var b=$('go');b.disabled=true;b.textContent='Saving...';
+  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,parts:$('fParts').value,agree:true,ver:E.created||'',approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
-    .catch(function(e){if(/just updated/i.test(e.message)){call('estGet',[TOKEN]).then(function(r){E=r;draw();window.scrollTo(0,0);if($('err'))$('err').textContent=e.message})}else{err.textContent=e.message;b.disabled=false;b.textContent='Sign and approve'}})}
+    .catch(function(e){if(/just updated/i.test(e.message)){call('estGet',[TOKEN]).then(function(r){E=r;draw();window.scrollTo(0,0);if($('err'))$('err').textContent=e.message})}else{err.textContent=e.message;b.disabled=false;b.textContent='Approve'}})}
 /* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */
 var RF=false,NEWE=null;
 function touched(){return inked||!!($('fName')&&$('fName').value.trim())}
