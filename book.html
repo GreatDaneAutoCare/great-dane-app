@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mobile Oil Change &amp; Auto Care in Brevard County | Great Dane Auto Care</title>
-<meta name="description" content="Oil changes and light maintenance done in your driveway anywhere in Brevard County, FL. Free inspection, fluid top-off and tire fill-up with every visit. Book online in about 2 minutes.">
+<meta name="description" content="Oil changes and light maintenance done in your driveway anywhere in Brevard County, FL. Free inspection, fluid top-off and tire fill-up with every visit. Book online in about a minute.">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:title" content="Great Dane Auto Care | Mobile Oil Change in Brevard County">
@@ -87,9 +87,39 @@ h2{font:900 clamp(24px,4vw,32px)/1.15 var(--display);margin:0 0 18px}
 .trust li{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
 /* booking */
 #book{scroll-margin-top:70px}
-.formbox{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.formbox iframe{display:block;width:100%;height:2600px;border:0}
-@media (max-width:560px){.formbox iframe{height:3100px}}
+/* the booking form: short, big tap targets, one column on phones */
+.bk{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:640px}
+.bk fieldset{border:0;margin:0 0 26px;padding:0;min-width:0}
+.bk legend{font:900 20px/1.2 var(--display);padding:0;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.bk legend i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:15px;flex:none}
+.bk .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.chip{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;cursor:pointer;line-height:1.25}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip::before{content:"";width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;flex:none;background:var(--bg)}
+.chip:has(input:checked){border-color:var(--accent);background:var(--bg)}
+.chip:has(input:checked)::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--bg)}
+.chip:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg .chip::before{border-radius:50%}
+.bk label.f{display:block;font-weight:700;margin:12px 0 6px}
+.bk input[type=text],.bk input[type=tel],.bk input[type=date],.bk select,.bk textarea{width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:16px Montserrat,system-ui,sans-serif}
+.bk textarea{min-height:84px;resize:vertical}
+.bk input:focus,.bk select:focus,.bk textarea:focus{outline:none;border-color:var(--accent)}
+.bk .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bk .row3{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px}
+.bk .row2>*,.bk .row3>*{min-width:0}
+.bk .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.bk .veh{margin:8px 0 0;font-weight:700;color:var(--accent)}
+.bk .lnkb{background:none;border:0;padding:8px 0;color:var(--accent);font:600 14px Montserrat,sans-serif;text-decoration:underline;cursor:pointer}
+.bk .tick{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer}
+.bk .tick input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.bk .err{color:#C62828;font-weight:600;font-size:14px;margin:6px 0 0}
+@media (prefers-color-scheme:dark){.bk .err{color:#FF8A80}}
+.bk .bad{border-color:#C62828!important}
+.bk .go{width:100%;min-height:56px;font-size:18px}
+.bk .go[disabled]{opacity:.6}
+@media (max-width:560px){.bk{padding:16px;border-radius:12px}.seg{grid-template-columns:1fr}.chips{grid-template-columns:1fr 1fr}.chip{font-size:14px;padding:10px}}
 .thanks{background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:18px;margin-bottom:16px}
 .thanks b{font:900 22px var(--display);display:block;margin-bottom:4px}
 .area{color:var(--muted)}
@@ -148,7 +178,7 @@ footer p{margin:0 0 8px}
 <section><div class="wrap">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><b>Book online</b><span>Tell us what you need, your vehicle and a good time. It takes about 2 minutes.</span></li>
+    <li><b>Book online</b><span>Pick your services, your vehicle and a good time. It takes about a minute.</span></li>
     <li><b>Approve your estimate</b><span>We text you a written estimate. Look it over and sign on your phone. Nothing is done without your OK.</span></li>
     <li><b>We come to you</b><span>We do the work where your car is parked, send your inspection report, and you pay by card or cash when it’s done.</span></li>
   </ol>
@@ -162,9 +192,61 @@ footer p{margin:0 0 8px}
 
 <section class="alt" id="book"><div class="wrap">
   <h2>Book a time</h2>
-  <div class="thanks" id="thanks" hidden role="status"><b>Thanks, you’re booked in.</b>We’ll text you to confirm the time and send your estimate. Questions? Call or text <a class="tel" href="tel:+13214080532">321-408-0532</a>.</div>
-  <div class="formbox"><iframe id="form" src="https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/viewform?embedded=true" title="Booking form">Loading…</iframe></div>
-  <p class="note">Form not loading? <a href="https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/viewform" target="_blank" rel="noopener">Open it in a new tab</a> or call <a class="tel" href="tel:+13214080532">321-408-0532</a>.</p>
+  <div class="thanks" id="thanks" hidden role="status" tabindex="-1"><b>Thanks, you’re booked in.</b>We’ll text you your estimate and confirm the time. Questions? Call or text <a class="tel" href="tel:+13214080532">321-408-0532</a>.</div>
+  <form class="bk" id="bk" novalidate>
+    <fieldset>
+      <legend><i>1</i>What do you need?</legend>
+      <p class="sub">Pick one or more. We text you a free estimate before any work.</p>
+      <div class="chips" id="svc"></div>
+      <p class="err" id="e-svc" hidden>Pick at least one service.</p>
+    </fieldset>
+    <fieldset>
+      <legend><i>2</i>Your vehicle</legend>
+      <label class="f" for="vin">VIN</label>
+      <input type="text" id="vin" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17" placeholder="17 letters and numbers">
+      <p class="veh" id="veh" hidden></p>
+      <p class="hint">It’s on your insurance card or app, your registration, or the sticker inside the driver’s door. It tells us the exact parts your car needs.</p>
+      <button type="button" class="lnkb" id="novin">Don’t have it handy? Enter year, make and model</button>
+      <div id="ymm" hidden><div class="row3">
+        <div><label class="f" for="yr">Year</label><input type="text" id="yr" inputmode="numeric" maxlength="4" placeholder="2019"></div>
+        <div><label class="f" for="mk">Make</label><input type="text" id="mk" autocapitalize="words" placeholder="Honda"></div>
+        <div><label class="f" for="md">Model</label><input type="text" id="md" autocapitalize="words" placeholder="Civic"></div>
+      </div></div>
+      <p class="err" id="e-veh" hidden>Enter your VIN, or your year, make and model.</p>
+    </fieldset>
+    <fieldset>
+      <legend><i>3</i>When and where</legend>
+      <div class="row2">
+        <div><label class="f" for="day">Day</label><input type="date" id="day"></div>
+        <div><label class="f" for="tm">Time</label><select id="tm"></select></div>
+      </div>
+      <p class="err" id="e-when" hidden>Pick a day.</p>
+      <label class="f" for="addr">Address</label>
+      <input type="text" id="addr" autocomplete="street-address" placeholder="Home, work or apartment and unit #">
+      <p class="err" id="e-addr" hidden>Tell us where the car will be.</p>
+      <label class="f">Will you be there?</label>
+      <div class="seg" id="there">
+        <label class="chip"><input type="radio" name="there" value="Yes, I'll be there">I’ll be there</label>
+        <label class="chip"><input type="radio" name="there" value="No, I'll leave the car unlocked or the keys somewhere safe (tell us where below)">No, I’ll leave the keys or car unlocked</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><i>4</i>Your info</legend>
+      <div class="row2">
+        <div><label class="f" for="nm">Name</label><input type="text" id="nm" autocomplete="name" autocapitalize="words" placeholder="First and last"></div>
+        <div><label class="f" for="ph">Mobile number</label><input type="tel" id="ph" autocomplete="tel" inputmode="tel" placeholder="321-555-0123"></div>
+      </div>
+      <p class="err" id="e-who" hidden>Enter your name and a 10-digit mobile number.</p>
+      <label class="f" for="nt">Anything else? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <textarea id="nt" placeholder="Where the keys are, gate code, a noise you’ve noticed…"></textarea>
+      <label class="tick"><input type="checkbox" id="own"><span>I have my own parts</span></label>
+      <label class="tick"><input type="checkbox" id="ok"><span>Text me my estimate and appointment updates. Message and data rates may apply. Reply STOP to opt out.</span></label>
+      <p class="err" id="e-ok" hidden>Check the box so we can text your estimate.</p>
+    </fieldset>
+    <button type="submit" class="btn pri go" id="go">Book now</button>
+    <p class="err" id="e-send" hidden></p>
+  </form>
+  <p class="note">Prefer to call or text? <a class="tel" href="tel:+13214080532">321-408-0532</a></p>
 </div></section>
 
 <section><div class="wrap">
@@ -188,10 +270,57 @@ footer p{margin:0 0 8px}
 <script>
 /* A tap on any phone link counts as a call lead. */
 document.querySelectorAll('a.tel').forEach(function(a){a.addEventListener('click',function(){conv(ADS.call)})});
-/* The form reloads inside the frame when it is submitted. Its second load means a booking came in. */
-(function(){var f=document.getElementById('form'),n=0,done=false;
-  f.addEventListener('load',function(){n++;if(n<2||done)return;done=true;conv(ADS.book);
-    var t=document.getElementById('thanks');t.hidden=false;f.style.height='420px';t.scrollIntoView({block:'start'})})})();
+/* Hide the bottom Book/Call bar while the form is on screen, so it never covers a field. */
+(function(){var s=document.querySelector('.sticky'),f=document.getElementById('book');if(!s||!f||!window.IntersectionObserver)return;
+  new IntersectionObserver(function(e){s.style.visibility=e[0].isIntersecting?'hidden':''}).observe(f)})();
+/* Booking form. It sends the answers to the same Google Form as before, so the job sheet,
+   the email alert and the Job Board keep working unchanged. Field ids come from that form. */
+(function(){
+var FORM='https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/formResponse';
+var F={svc:'754025647',own:'1241392535',when:'63190930',name:'2072724160',phone:'405079324',addr:'110297425',there:'935682847',vin:'1877736890',ok:'718748116',notes:'1095309741'};
+/* [label shown, exact option text on the Google Form] */
+var SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement'],['Bulb','Bulb replacement'],['Spark plugs','Spark plug replacement'],['Belt','Belt replacement'],['Hose','Hose replacement']];
+function $(id){return document.getElementById(id)}
+var box=$('svc');SVC.forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)});
+/* day: tomorrow by default, nothing in the past */
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var now=new Date(),tmw=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);$('day').min=iso(now);$('day').value=iso(tmw);
+var tm=$('tm');[['any','Any time']].concat([7,8,9,10,11,12,13,14,15,16,17,18,19].map(function(h){return [String(h),(h%12||12)+':00 '+(h<12?'AM':'PM')]})).forEach(function(o){var e=document.createElement('option');e.value=o[0];e.textContent=o[1];tm.appendChild(e)});tm.value='9';
+/* phone: format as 321-555-0123 while typing */
+$('ph').addEventListener('input',function(){var d=this.value.replace(/\D/g,'').replace(/^1(?=\d{10})/,'').slice(0,10);this.value=d.length>6?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):d.length>3?d.slice(0,3)+'-'+d.slice(3):d});
+/* VIN: uppercase, and show the vehicle once 17 characters are in */
+var vinT=null;$('vin').addEventListener('input',function(){var v=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[IOQ]/g,function(c){return {I:'1',O:'0',Q:'0'}[c]});if(v!==this.value)this.value=v;var out=$('veh');out.hidden=true;clearTimeout(vinT);if(v.length!==17)return;
+  vinT=setTimeout(function(){fetch('https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/'+v+'?format=json').then(function(r){return r.json()}).then(function(d){var x=d&&d.Results&&d.Results[0];if(!x||!x.ModelYear||!x.Make)return;var mk=String(x.Make).toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase()});out.textContent='✓ '+[x.ModelYear,mk,x.Model].join(' ').trim();out.hidden=false}).catch(function(){})},250)});
+$('novin').addEventListener('click',function(){$('ymm').hidden=false;this.hidden=true;$('yr').focus()});
+function err(id,on,el){$('e-'+id).hidden=!on;if(el)[].concat(el).forEach(function(e){e.classList.toggle('bad',!!on)});return on}
+var tried=false;
+function check(){
+  var svc=[].map.call(box.querySelectorAll('input:checked'),function(i){return i.value});
+  var vin=$('vin').value.trim(),yr=$('yr').value.trim(),mk=$('mk').value.trim(),md=$('md').value.trim();
+  var ymm=[yr,mk,md].join(' ').trim(),hasVeh=vin.length===17||(/^(19|20)\d\d$/.test(yr)&&mk&&md);
+  var day=$('day').value,addr=$('addr').value.trim(),nm=$('nm').value.trim(),ph=$('ph').value.replace(/\D/g,'');
+  err('svc',!svc.length);err('veh',!hasVeh,[$('vin')]);err('when',!day,$('day'));err('addr',addr.length<4,$('addr'));err('who',nm.length<2||ph.length!==10,[$('nm'),$('ph')]);err('ok',!$('ok').checked);
+  return {svc:svc,vin:vin,ymm:ymm,day:day,addr:addr,nm:nm,ph:ph}}
+/* after a first try, errors clear as soon as each answer is fixed */
+['input','change'].forEach(function(e){$('bk').addEventListener(e,function(){if(tried)check()})});
+$('bk').addEventListener('submit',function(ev){ev.preventDefault();tried=true;
+  var v=check(),svc=v.svc,vin=v.vin,ymm=v.ymm,day=v.day,addr=v.addr,nm=v.nm,ph=v.ph;
+  var first=document.querySelector('.bk .err:not([hidden])');if(first){first.closest('fieldset')?first.closest('fieldset').scrollIntoView({behavior:'smooth',block:'start'}):first.scrollIntoView({block:'center'});return}
+  var b=new URLSearchParams(),dp=day.split('-'),t=$('tm').value,h=t==='any'?12:+t,notes=$('nt').value.trim();
+  svc.forEach(function(s){b.append('entry.'+F.svc,s)});
+  b.append('entry.'+F.own,$('own').checked?'Yes':'No');
+  b.append('entry.'+F.when+'_year',dp[0]);b.append('entry.'+F.when+'_month',String(+dp[1]));b.append('entry.'+F.when+'_day',String(+dp[2]));b.append('entry.'+F.when+'_hour',('0'+h).slice(-2));b.append('entry.'+F.when+'_minute','00');
+  b.append('entry.'+F.name,nm);b.append('entry.'+F.phone,ph.slice(0,3)+'-'+ph.slice(3,6)+'-'+ph.slice(6));b.append('entry.'+F.addr,addr);
+  var th=document.querySelector('input[name=there]:checked');if(th)b.append('entry.'+F.there,th.value);
+  b.append('entry.'+F.vin,vin.length===17?vin:ymm+' (no VIN yet)');
+  b.append('entry.'+F.ok,'Yes');b.append('fvv','1');b.append('pageHistory','0');
+  if(t==='any')notes=(notes?notes+'\n':'')+'Any time works that day.';
+  if(notes)b.append('entry.'+F.notes,notes);
+  var go=$('go');go.disabled=true;go.textContent='Booking…';$('e-send').hidden=true;
+  fetch(FORM,{method:'POST',mode:'no-cors',body:b}).then(function(){
+    conv(ADS.book);var k=$('thanks');k.hidden=false;$('bk').hidden=true;k.scrollIntoView({block:'start'})
+  }).catch(function(){go.disabled=false;go.textContent='Book now';var e=$('e-send');e.hidden=false;e.innerHTML='We couldn’t send that. Check your connection and try again, or call or text <a class="tel" href="tel:+13214080532">321-408-0532</a>.'})});
+})();
 </script>
 </body>
 </html>
