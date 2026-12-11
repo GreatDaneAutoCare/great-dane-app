@@ -29,7 +29,7 @@ tr.tot td{border:0;font-weight:700;font-size:18px;padding-top:12px}
 tr.sub td{color:var(--muted);font-size:13px}
 #upd{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:10px 16px;font-size:14px;text-align:center}#upd button{margin-left:8px;background:#fff;color:var(--accent);border:0;border-radius:6px;padding:6px 10px;font:inherit;font-weight:700}
 tr.st td{border-top:2px solid var(--line);color:var(--fg)}
-p.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}
+p.terms,.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}.terms p{margin:0 0 4px}.terms b{color:var(--fg);font-weight:600}
 .notice{border:2px solid var(--fg);border-radius:6px;padding:14px;margin-top:8px;text-transform:uppercase;font-weight:600;font-size:16px;letter-spacing:.01em}
 .notice p{margin:0 0 10px}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
@@ -106,12 +106,12 @@ function draw(){
   document.title=(REC?'Recommended work':(signed?'Signed estimate':'Your estimate'))+(j.no?' #'+j.no:'')+' | Great Dane Auto Care';
   var h='';
   if(REC)h+='<h2 style="margin-top:0;font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg)">Recommended work from your inspection</h2><p class="m" style="margin:0 0 10px">'+(signed?'Here is what you approved.':'Check the items you would like done, then sign below. Nothing is done or billed without your approval.')+'</p>';
-  if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
+  if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+(sg.pay?' · Payment: '+esc(sg.pay):'')+(sg.other?' · Also may approve work: '+esc(sg.other):'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
   h+='<div class="sum"><div class="sumd"><div class="k">Service scheduled for</div><div class="big">'+esc(prettyDate(E.when)||'To be scheduled')+'</div><div class="m">'+(j.loc?'At '+esc(j.loc)+'. ':'')+'We come to you. This is also the proposed completion date.</div></div>'+
      '<div class="sumt"><div class="k">'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</div><div class="big" id="totTop">'+money(REC&&signed&&sg.approved?sg.total:E.total)+'</div></div></div>';
   h+='<div class="m" style="margin-top:12px">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
   h+='<div class="card grid" style="margin-top:8px"><div><div class="k">Customer</div>'+esc(j.name)+'<br>'+esc(j.phone)+(j.loc?'<br>'+esc(j.loc):'')+'</div>'+
-     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+(v.odo?'<br><span class="m">Odometer '+esc(v.odo)+'</span>':'')+(v.tag?'<br><span class="m">Plate '+esc(v.tag)+'</span>':'')+'</div></div>';
+     '<div><div class="k">Vehicle</div>'+esc([v.year,v.make,v.model].filter(Boolean).join(' ')||'Not given')+(v.vin?'<br><span class="m">VIN '+esc(v.vin)+'</span>':'')+'<br><span class="m">Odometer: '+esc(v.odo||sg.odo||'recorded at service')+'</span><br><span class="m">License plate: '+esc(v.tag||'recorded at service')+'</span>'+'</div></div>';
   h+='<h2>'+(REC?'Recommended work':'Work requested')+'</h2><table>';
   var ap=REC&&signed&&sg.approved?sg.approved:null;
   (E.lines||[]).forEach(function(l,i){var off=ap&&ap.indexOf(l.n)<0;
@@ -127,7 +127,12 @@ function draw(){
   h+='<tr class="tot"><td>'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</td><td class="r" id="totAmt">'+money(c.t)+'</td></tr></table>';
   if(REC&&E.notes&&E.notes.length)h+='<p class="m">Also noted, for a repair shop to check: '+esc(E.notes.map(function(n){return n.replace(/\s*\(refer[^)]*\)\s*/i,'')}).join(', '))+'.</p>';
   if(REC&&E.report&&/^https:\/\//.test(E.report))h+='<p><a class="rep" href="'+esc(E.report)+'" target="_blank" rel="noopener">View your full inspection report</a></p>';
-  h+='<p class="terms">Flat rate · Estimate: '+esc(String(E.estCharge||'Free').toLowerCase())+' · Guarantee: '+esc(E.guarantee||'none')+' · No storage charges</p>';
+  h+='<div class="terms"><p><b>Rate:</b> '+esc(E.rate||'Flat rate per service (parts and labor included)')+'. Not charged by the hour.</p>'+
+    '<p><b>Charge for this estimate:</b> '+esc(String(E.estCharge||'Free'))+'.</p>'+
+    '<p><b>Shop supplies and waste removal:</b> This estimate does not include a separate charge for shop supplies or hazardous/other waste removal.</p>'+
+    '<p><b>Fees required by law:</b> F.S. 403.718 mandates a $1.00 fee for each new tire sold in the State of Florida. F.S. 403.7185 mandates a $1.50 fee for each new or remanufactured battery sold in the State of Florida.</p>'+
+    '<p><b>Guarantee:</b> '+esc(E.guarantee||'No guarantee')+'.</p>'+
+    '<p><b>Storage:</b> No daily storage charge. We work on your vehicle where it is parked.</p></div>';
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
@@ -138,7 +143,9 @@ function curTotal(){return E.kind==='rec'?selTotal().t:E.total}
 function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);if($('subAmt'))$('subAmt').textContent=money(s.s+s.f);if($('taxAmt'))$('taxAmt').textContent=money(s.x);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
-  h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option></select>';
+  h+='<label class="f" for="fPay">How you plan to pay</label><select id="fPay"><option>Card or pay link</option><option>Cash</option><option>Other</option></select>';
+  h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option><option>Save them for my inspection</option></select>';
+  h+='<label class="f" for="fOther">Someone else who may approve work <span class="m">(optional)</span></label><input id="fOther" type="text" autocomplete="off" placeholder="Name and phone number" maxlength="120">';
   if(over){h+='<div id="ntc"'+(E.total>150?'':' hidden')+'><h2>Florida estimate notice</h2><div class="notice" role="group" aria-label="Florida written estimate notice">'+
     '<p>Please read carefully, check one of the statements below, and sign:</p>'+
     '<p>I understand that, under state law, I am entitled to a written estimate if my final bill will exceed $150.</p>'+
@@ -163,7 +170,7 @@ function submit(){
   if(name.length<2){err.textContent='Please type your full name.';$('fName').focus();return}
   if(!$('fAgree').checked){err.textContent='Please check the box to approve and sign electronically.';return}
   var b=$('go');b.disabled=true;b.textContent='Saving...';
-  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,parts:$('fParts').value,agree:true,ver:E.created||'',approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
+  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,parts:$('fParts').value,pay:$('fPay').value,other:$('fOther').value.trim(),agree:true,ver:E.created||'',approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
     .catch(function(e){if(/just updated/i.test(e.message)){call('estGet',[TOKEN]).then(function(r){E=r;draw();window.scrollTo(0,0);if($('err'))$('err').textContent=e.message})}else{err.textContent=e.message;b.disabled=false;b.textContent='Approve'}})}
 /* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */
