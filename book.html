@@ -199,6 +199,11 @@ footer p{margin:0 0 8px}
       <p class="sub">Pick one or more. We text you a free estimate before any work.</p>
       <div class="chips" id="svc"></div>
       <p class="err" id="e-svc" hidden>Pick at least one service.</p>
+      <div id="othBox" style="margin-top:14px" hidden>
+        <label class="f" for="oth">What’s going on with your vehicle?</label>
+        <textarea id="oth" placeholder="A noise, a warning light, a leak, won’t start… Tell us what you notice and when it happens."></textarea>
+        <p class="err" id="e-oth" hidden>Tell us a little about what’s going on.</p>
+      </div>
     </fieldset>
     <fieldset>
       <legend><i>2</i>Your vehicle</legend>
@@ -237,8 +242,8 @@ footer p{margin:0 0 8px}
         <div><label class="f" for="ph">Mobile number</label><input type="tel" id="ph" autocomplete="tel" inputmode="tel" placeholder="321-555-0123"></div>
       </div>
       <p class="err" id="e-who" hidden>Enter your name and a 10-digit mobile number.</p>
-      <label class="f" for="nt">Anything else? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
-      <textarea id="nt" placeholder="Where the keys are, gate code, a noise you’ve noticed…"></textarea>
+      <label class="f" for="nt">Anything else we should know? <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <textarea id="nt" placeholder="Gate code, where the keys are, where to park…"></textarea>
       <label class="tick"><input type="checkbox" id="own"><span>I have my own parts</span></label>
       <label class="tick"><input type="checkbox" id="ok"><span>Text me my estimate and appointment updates. Message and data rates may apply. Reply STOP to opt out.</span></label>
       <p class="err" id="e-ok" hidden>Check the box so we can text your estimate.</p>
@@ -279,9 +284,11 @@ document.querySelectorAll('a.tel').forEach(function(a){a.addEventListener('click
 var FORM='https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/formResponse';
 var F={svc:'754025647',own:'1241392535',when:'63190930',name:'2072724160',phone:'405079324',addr:'110297425',there:'935682847',vin:'1877736890',ok:'718748116',notes:'1095309741'};
 /* [label shown, exact option text on the Google Form] */
-var SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement'],['Bulb','Bulb replacement'],['Spark plugs','Spark plug replacement'],['Belt','Belt replacement'],['Hose','Hose replacement']];
+var SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement'],['Bulb','Bulb replacement'],['Spark plugs','Spark plug replacement'],['Belt','Belt replacement'],['Hose','Hose replacement'],['Something else / not sure','Something else / not sure']];
+var OTHER='Something else / not sure';
 function $(id){return document.getElementById(id)}
 var box=$('svc');SVC.forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)});
+box.addEventListener('change',function(e){if(e.target.value!==OTHER)return;var on=e.target.checked;$('othBox').hidden=!on;if(on)$('oth').focus()});
 /* day: tomorrow by default, nothing in the past */
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 var now=new Date(),tmw=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);$('day').min=iso(now);$('day').value=iso(tmw);
@@ -300,13 +307,15 @@ function check(){
   var ymm=[yr,mk,md].join(' ').trim(),hasVeh=vin.length===17||(/^(19|20)\d\d$/.test(yr)&&mk&&md);
   var day=$('day').value,addr=$('addr').value.trim(),nm=$('nm').value.trim(),ph=$('ph').value.replace(/\D/g,'');
   err('svc',!svc.length);err('veh',!hasVeh,[$('vin')]);err('when',!day,$('day'));err('addr',addr.length<4,$('addr'));err('who',nm.length<2||ph.length!==10,[$('nm'),$('ph')]);err('ok',!$('ok').checked);
-  return {svc:svc,vin:vin,ymm:ymm,day:day,addr:addr,nm:nm,ph:ph}}
+  var oth=svc.indexOf(OTHER)>=0?$('oth').value.trim():'';err('oth',svc.indexOf(OTHER)>=0&&oth.length<3,$('oth'));
+  return {svc:svc,vin:vin,ymm:ymm,day:day,addr:addr,nm:nm,ph:ph,oth:oth}}
 /* after a first try, errors clear as soon as each answer is fixed */
 ['input','change'].forEach(function(e){$('bk').addEventListener(e,function(){if(tried)check()})});
 $('bk').addEventListener('submit',function(ev){ev.preventDefault();tried=true;
   var v=check(),svc=v.svc,vin=v.vin,ymm=v.ymm,day=v.day,addr=v.addr,nm=v.nm,ph=v.ph;
   var first=document.querySelector('.bk .err:not([hidden])');if(first){first.closest('fieldset')?first.closest('fieldset').scrollIntoView({behavior:'smooth',block:'start'}):first.scrollIntoView({block:'center'});return}
   var b=new URLSearchParams(),dp=day.split('-'),t=$('tm').value,h=t==='any'?12:+t,notes=$('nt').value.trim();
+  if(v.oth)notes='Not sure / other: '+v.oth+(notes?'\n'+notes:'');
   svc.forEach(function(s){b.append('entry.'+F.svc,s)});
   b.append('entry.'+F.own,$('own').checked?'Yes':'No');
   b.append('entry.'+F.when+'_year',dp[0]);b.append('entry.'+F.when+'_month',String(+dp[1]));b.append('entry.'+F.when+'_day',String(+dp[2]));b.append('entry.'+F.when+'_hour',('0'+h).slice(-2));b.append('entry.'+F.when+'_minute','00');
