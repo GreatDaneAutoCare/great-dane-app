@@ -442,6 +442,21 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 /* removed parts, with put back links */
 .xoff{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 12px;color:var(--muted)}.xoff .lnk{font-weight:600}
 
+/* inspection photo bar */
+.phbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.phbar .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.phbar .cam{flex:2 1 170px;font-size:1.05rem;background:var(--accent);color:var(--accent-fg);border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);font-weight:700}
+.phbar .cam:active{box-shadow:0 1px 0 var(--pri-edge);transform:translateY(2px)}
+.phbar .lib{flex:1 1 120px;background:var(--btn);border:2px solid var(--btn-edge);box-shadow:0 3px 0 var(--btn-edge);color:var(--fg);font-weight:600}
+.phbar .btn:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.phcount{flex-basis:100%;color:var(--muted);font-size:.85rem}
+.phcount:empty{display:none}
+.phmsg:empty{display:none}
+.phlast{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.phlast img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:var(--line)}
+.phlast>div{flex:1;min-width:0}
+.phlast input{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);font:inherit}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -519,6 +534,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
   <div id="ti" hidden>
     <div class="panel noprint">
       <div class="estbox" id="iProg" style="margin-top:0"></div>
+      <div class="phbar"><label class="btn pri cam"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Take photo<input type="file" accept="image/*" capture="environment" class="phIn" hidden></label><label class="btn lib">From library<input type="file" accept="image/*" multiple class="phIn" hidden></label><a class="phcount" id="phCount" href="#pg2"></a></div>
+      <p class="hint phmsg" id="phMsg" role="status"></p>
+      <div class="phlast" id="phLast" hidden><img id="phLastImg" alt="Last photo"><div><div class="meta">What is this photo?</div><input type="text" id="phLastCap" autocomplete="off" placeholder="Like Brake pads" aria-label="Caption for the last photo"></div></div>
       <div class="acts"><button type="button" id="bLink" class="pri">Make report</button><button type="button" id="iMiss" hidden>Show unmarked items</button><a class="btn pri" id="iSms" target="_top" hidden>Text the report</a></div>
       <p class="status" id="state" role="status"></p>
       <div id="iLinkBox" hidden><div class="meta">Report link (saved on this customer's row)</div><div class="linkline"><a id="iLink" target="_blank" rel="noopener"></a></div></div>
@@ -560,7 +578,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="pg pg2" id="pg2">
       <div class="sec">PHOTOS</div>
       <div class="photos" id="photos"></div>
-      <div class="addph noprint"><label class="btn" id="addLbl">Add photo<input type="file" accept="image/*" id="phFile" hidden></label><span id="phNote"></span></div>
+      <div class="addph noprint"><label class="btn" id="addLbl">Take photo<input type="file" accept="image/*" capture="environment" class="phIn" hidden></label><label class="btn">From library<input type="file" accept="image/*" multiple class="phIn" id="phFile" hidden></label><span id="phNote"></span></div>
     </div>
   </div>
   </div>
@@ -739,17 +757,29 @@ function photosPaint(){
     if(PH[ph.id])im.src=PH[ph.id];else if(!PH['_'+ph.id]){PH['_'+ph.id]=1;gs('getPhoto',[ph.id]).then(function(u){PH[ph.id]=u;photosPaint();irPaint()}).catch(function(){})}
     d.appendChild(im);var c=el('input');c.value=ph.cap||'';c.placeholder='Caption';c.setAttribute('aria-label','Photo caption');c.dataset.pi=i;d.appendChild(c);
     var x=el('button','x noprint','×');x.type='button';x.dataset.px=i;x.setAttribute('aria-label','Remove photo');d.appendChild(x);p.appendChild(d)});
-  $('pg2').classList.toggle('empty',!S.photos.length)}
+  $('pg2').classList.toggle('empty',!S.photos.length);phBar()}
 function irMarks(){var used={};irList().forEach(function(r){irPhotos(r.n).forEach(function(ph){used[ph.id]=1})});var els=document.querySelectorAll('#photos .ph');S.photos.forEach(function(ph,i){if(els[i])els[i].classList.toggle('inrec',!!used[ph.id])})}
 $('photos').addEventListener('input',function(e){var i=e.target.dataset.pi;if(i!=null){S.photos[+i].cap=e.target.value;irPaint();touch()}});
 $('photos').addEventListener('change',function(e){if(e.target.dataset.pi!=null){irDraw();photosPaint()}});
 function shrink(file,mx){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);
   im.onload=function(){var m=mx||1000,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};
   im.onerror=function(){rej(new Error('x'))};im.src=u})}
-$('phFile').addEventListener('change',async function(){
-  var f=this.files[0];this.value='';if(!f)return;$('phNote').textContent='Uploading...';
-  try{var d=await shrink(f);var id=await gs('savePhoto',[d.split(',')[1],'photo-'+(J.jobNo||'job')+'-'+Date.now()+'.jpg']);PH[id]=d;S.photos.push({id:id,cap:''});$('phNote').textContent='';paint();touch()}
-  catch(e){$('phNote').textContent='Photo did not upload. Try again.'}});
+/* Take photo opens the camera straight from the app (capture), so the picture goes into the report and Drive, not the camera roll. */
+var PHQ=0;
+function phSay(m){$('phNote').textContent=m||'';$('phMsg').textContent=m||''}
+async function upPhotos(fs){fs=[].slice.call(fs||[]);if(!fs.length||!J||!S)return;var bad=0,job=J.ts;PHQ+=fs.length;
+  for(var k=0;k<fs.length;k++){phSay('Saving photo... '+(PHQ>1?PHQ+' left':''));
+    try{var d=await shrink(fs[k]);var id=await gs('savePhoto',[d.split(',')[1],'photo-'+(J.jobNo||'job')+'-'+Date.now()+'.jpg']);PH[id]=d;
+      if(J&&J.ts===job){S.photos.push({id:id,cap:''});paint();touch()}}catch(e){bad++}
+    PHQ--}
+  phSay(bad?bad+' photo'+(bad>1?'s':'')+' did not save. Try again.':(PHQ?'':'Photo saved. Add what it shows below.'));if(!bad&&!PHQ)setTimeout(function(){if(!PHQ&&/^Photo saved/.test($('phMsg').textContent))phSay('')},4000)}
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('phIn')){var fs=[].slice.call(t.files||[]);t.value='';upPhotos(fs)}});
+function phBar(){var n=S&&S.photos?S.photos.length:0;$('phCount').textContent=n?n+' photo'+(n>1?'s':'')+' in the report':'';
+  var last=n?S.photos[n-1]:null;$('phLast').hidden=!last;if(!last)return;var src=PH[last.id];if(src&&$('phLastImg').src!==src)$('phLastImg').src=src;
+  var c=$('phLastCap');if(c.dataset.id!==last.id||document.activeElement!==c){c.value=last.cap||'';c.dataset.id=last.id}}
+$('phLastCap').addEventListener('input',function(){var n=S.photos.length;if(!n)return;S.photos[n-1].cap=this.value;var pi=document.querySelector('#photos input[data-pi="'+(n-1)+'"]');if(pi)pi.value=this.value;irPaint();touch()});
+$('phLastCap').addEventListener('change',function(){irDraw();photosPaint()});
+$('phCount').addEventListener('click',function(e){e.preventDefault();$('pg2').scrollIntoView({behavior:'smooth',block:'start'})});
 /* PDF -> Drive */
 /* Phone-shaped PDF: one narrow page per sheet page, so the report fills an iPhone screen at normal size */
 var PDFW=430;
@@ -936,7 +966,8 @@ function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
 /* One text at the end: the inspection report, the invoice and the pay link together. */
-function billText(){var tot=amt();return 'Hi '+first(J.name)+', all done on your '+(ymm(J)||'vehicle')+'. Thanks for choosing Great Dane Auto Care!'+(J.report?'\nInspection report: '+J.report:'')+'\nTotal: '+money(tot)+(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):'')}
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', all done on your '+(ymm(J)||'vehicle')+'. Thanks for choosing Great Dane Auto Care!'+(J.report?'\nInspection report: '+J.report:'')+'\nTotal: '+money(tot)+(invPage()?'\nInvoice and payment: '+invUrl():(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):''))}
+function invPage(){var u=invUrl();return /\/i\?[A-Za-z0-9]{10,}$/.test(u)&&!$('pPaid').checked?u:''}
 function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
 /* The invoice is a PDF, so it is remade whenever anything on it changes: amount, quote lines, parts, odometer, plate, pay link, paid or how they paid. */
 function invKey(){var s=[amt(),X.odo||'',X.tag||'',payUrl(),$('pPaid').checked?1:0,$('pMethod').value,JSON.stringify((Q.lines||[]).map(function(l){return [l.n,l.p,l.q||'']})),JSON.stringify(xSnapshot(),function(k,v){return k==='sa'?undefined:v}),JSON.stringify(J.rest&&J.rest.approved||null)].join('|'),h=5381;
@@ -948,6 +979,7 @@ function payUrl(){var t=amt();return J&&J.pay&&J.pay.url&&Math.abs(Number(J.pay.
 function payLinks(){
   var inf=$('pLinkInfo');
   if(J.pay&&J.pay.url){inf.textContent=payUrl()?('Pay link ready for '+money(J.pay.amt)+'. It goes in the bill text.'):('The amount changed since the pay link was made for '+money(J.pay.amt)+'. Tap Make pay link again.')}
+  else if(CFG.card)inf.textContent='Card payment is built into the invoice page, so no pay link is needed. The bill text links to it.';
   else inf.textContent=CFG.square?'No exact pay link yet. Tap Make pay link, or the bill uses your any-amount Square link.':'No pay link yet. Tap Make pay link before texting the bill.';
   $('pBill').href=sms(J.phone,billText());invDraw();
   $('pRev').href=sms(J.phone,reviewText());
@@ -1339,7 +1371,7 @@ $('qSms').addEventListener('click',function(){qDirty=true;qFlush();J.texted=true
 var pT=null;
 async function loadPay(){var j0=J;J.pay=null;try{var r=await gs('getPayLink',[J.ts]);if(J===j0){J.pay=r;payLinks()}}catch(e){}}
 var apT=null,PAYOFF=false;
-function autoPayLink(){if(PAYOFF||!J||TAB!=='p')return;var t=amt();if(!(t>0)||payUrl()||J.payTried===t)return;
+function autoPayLink(){if(PAYOFF||CFG.card||!J||TAB!=='p')return;var t=amt();if(!(t>0)||payUrl()||J.payTried===t)return;
   clearTimeout(apT);apT=setTimeout(function(){if(TAB!=='p'||payUrl()||amt()!==t)return;J.payTried=t;$('pLink').click()},1500)}
 $('pLink').addEventListener('click',async function(){
   var t=amt();if(!(t>0)){$('pMsg').textContent='Enter the amount first.';return}
@@ -1348,7 +1380,7 @@ $('pLink').addEventListener('click',async function(){
   catch(e){if(/not set up/i.test(errText(e)))PAYOFF=true;if(J===j0)$('pMsg').textContent=errText(e)}
   b.disabled=false});
 var aiT=null;
-function autoInv(){if(!J||TAB!=='p'||!XREADY||!QREADY)return;var t=amt(),k=invKey();if(!(t>0)||invUrl()||!X.odo||J.invTried===k)return;if(!payUrl()&&!PAYOFF&&!$('pPaid').checked)return;
+function autoInv(){if(!J||TAB!=='p'||!XREADY||!QREADY)return;var t=amt(),k=invKey();if(!(t>0)||invUrl()||!X.odo||J.invTried===k)return;if(!payUrl()&&!PAYOFF&&!CFG.card&&!$('pPaid').checked)return;
   clearTimeout(aiT);aiT=setTimeout(function(){if(TAB!=='p'||invUrl()||invKey()!==k)return;J.invTried=k;$('pInv').click()},2500)}
 $('pInv').addEventListener('click',async function(){
   var t=amt();if(!(t>0)){$('pMsg').textContent='Enter the amount first.';return}
