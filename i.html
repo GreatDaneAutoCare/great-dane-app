@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Your Invoice | Great Dane Auto Care</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@900&family=Montserrat:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#FFFFFF;--fg:#141414;--panel:#F5F3F1;--line:#D9D4CE;--muted:#5A5550;--accent:#CE460B;--accent-fg:#FFFFFF;--g:#0A9B77;--r:#C42B26;--display:'Bitter',Georgia,serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#F3F0EC;--panel:#1F1E1D;--line:#38342F;--muted:#A8A199;--accent:#F0642A;--accent-fg:#141414;--g:#2BC49A;--r:#FF6B66;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Montserrat,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{border-bottom:4px solid var(--accent);padding-bottom:12px;margin-bottom:16px}
+h1{font-family:var(--display);font-weight:900;font-size:26px;line-height:1.1;margin:0}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.m{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+.grid>div{min-width:0;overflow-wrap:anywhere}
+.k{font-size:12px;color:var(--muted);font-weight:600}
+table{width:100%;border-collapse:collapse}
+td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap;padding-left:12px}
+tr.tot td{border:0;font-weight:700;font-size:18px;padding-top:12px}
+tr.sub td{color:var(--muted);font-size:13px}
+#upd{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:10px 16px;font-size:14px;text-align:center}#upd button{margin-left:8px;background:#fff;color:var(--accent);border:0;border-radius:6px;padding:6px 10px;font:inherit;font-weight:700}
+tr.st td{border-top:2px solid var(--line);color:var(--fg)}
+p.terms,.terms{margin:10px 0 0;font-size:13px;color:var(--muted)}.terms p{margin:0 0 4px}.terms b{color:var(--fg);font-weight:600}
+.notice{border:2px solid var(--fg);border-radius:6px;padding:14px;margin-top:8px;text-transform:uppercase;font-weight:600;font-size:16px;letter-spacing:.01em}
+.notice p{margin:0 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer}
+.opt input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.cap{display:inline-flex;align-items:center;gap:4px;margin-top:6px;text-transform:none}
+.cap input{width:110px}
+label.f{display:block;font-weight:600;font-size:13px;margin:14px 0 4px}
+input[type=text],input[type=number],select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.cap input{width:120px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:12px 16px;cursor:pointer}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);width:100%;font-size:17px;padding:15px;margin-top:16px}
+button:disabled{opacity:.6}
+button:not(.pri){border:2px solid var(--fg);background:var(--btn);box-shadow:0 3px 0 var(--fg);font-weight:700}
+button.pri{border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);font-weight:700}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--fg)}button.pri:active:not(:disabled){box-shadow:0 1px 0 var(--pri-edge)}
+:root{--btn:#FFFFFF;--pri-edge:#8A2F07}@media (prefers-color-scheme:dark){:root{--btn:#36322E;--pri-edge:#9C3A10}}
+.opt{border:1.5px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--bg)}.opt:has(input:checked){border-color:var(--accent)}
+.chk{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}.chk:has(input:checked){border-color:var(--accent)} 
+/* checkboxes and radio buttons drawn big and high-contrast in light and dark */ 
+input[type=checkbox],input[type=radio]{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border:2px solid var(--fg);border-radius:6px;background:var(--bg);display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle} 
+input[type=radio]{border-radius:50%} 
+input[type=checkbox]:checked,input[type=radio]:checked{background:var(--accent);border-color:var(--accent)} 
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)} 
+input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff} 
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--accent);outline-offset:2px} 
+
+.err{color:var(--r);font-weight:600;min-height:1.2em;margin-top:10px}
+.ok{border:2px solid var(--g);border-radius:12px;padding:14px;margin-bottom:16px}
+.ok b{color:var(--g)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
+.foot{margin-top:28px;font-size:12px;color:var(--muted);text-align:center}
+.load{padding:60px 0;text-align:center;color:var(--muted)}
+.sum{display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:end;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:14px 16px;margin-top:4px}
+.sum .big{font-size:20px;font-weight:700;line-height:1.25;margin:2px 0}
+.sumt{text-align:right}.sumt .big{font-size:24px}
+@media (max-width:460px){.sum{grid-template-columns:1fr}.sumt{text-align:left;border-top:1px solid var(--line);padding-top:10px}}
+.pick{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}
+.phs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.phs img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+tr.off td{color:var(--muted);text-decoration:line-through}
+.rep{font-weight:700;color:var(--accent)}
+.back{display:inline-block;margin-bottom:10px;font-weight:700;color:var(--accent);text-decoration:none;min-height:44px;line-height:44px}
+
+/* invoice page */
+[hidden]{display:none!important}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.tips button{padding:10px 6px;font-size:15px;line-height:1.2}
+.tips button small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.tips button.on{border-color:var(--accent);box-shadow:0 3px 0 var(--accent);background:var(--panel)}
+.tips button.on small{color:var(--fg)}
+.paybox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.due .big{font-size:26px;font-weight:700}
+.line{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+#gpay{margin-top:14px;min-height:0}#gpay:empty{display:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:14px 0 4px}.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
+#card{margin-top:10px;min-height:90px}
+.lock{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:12px;padding:15px;background:var(--accent);color:var(--accent-fg);border:2px solid var(--pri-edge);box-shadow:0 3px 0 var(--pri-edge);margin-top:14px}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px}.links a{color:var(--accent);font-weight:700}
+/* the invoice itself (same as the PDF) */
+#inv{background:#fff;color:#141414;border:1px solid var(--line);border-radius:12px;padding:16px;font:13px/1.45 Arial,sans-serif;overflow-x:auto}
+#inv h1{font:700 19px/1.2 Arial,sans-serif;margin:0}#inv .top{border-bottom:3px solid #CE460B;padding-bottom:8px;margin-bottom:10px}#inv .m{color:#555;font-size:12px}
+#inv table{width:100%;border-collapse:collapse;margin-top:10px;min-width:480px}#inv th{background:#eee;text-align:left;font-size:11px;padding:5px}#inv td{border-bottom:1px solid #ccc;padding:5px;font-size:12.5px;vertical-align:top}
+#inv .r{text-align:right;white-space:nowrap}#inv .ind{padding-left:16px;color:#444}#inv .tot td{font-weight:bold;border:0}#inv .box{border:1px solid #bbb;padding:8px;margin-top:10px}
+#inv table:first-of-type{min-width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Great Dane Auto Care</h1><div class="m" id="shopline">Mobile auto care in Brevard County, FL</div></header>
+  <div id="app"><div class="load">Loading your invoice...</div></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbz0x5-POM88EgQpNiMBkoCkGc8BZk-VKZvLAbPvV2ZCZoqyOh0ityLX392yyzWSwuCR_A/exec';
+var TOKEN=(location.search.slice(1).split('&')[0]||'').replace(/[^A-Za-z0-9]/g,'');
+var I=null,TIP=0,PAYING=false,CARD=null,GPAY=null,SQ=null,KEY='';
+function $(i){return document.getElementById(i)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(n){n=Math.round(Number(n||0)*100)/100;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function call(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
+  .then(function(r){return r.text()}).then(function(t){var d;try{d=JSON.parse(t)}catch(e){throw new Error('We could not load this right now. Please try again in a minute.')}if(!d.ok)throw new Error(d.error||'Something went wrong.');return d.result})
+  .catch(function(e){if(e&&e.name==='TypeError')throw new Error(navigator.onLine?'We could not reach our server. Please try again.':'You are offline. Reconnect and try again.');throw e})}
+
+function cents(n){return Math.round(Number(n||0)*100)}
+function tipCents(){return TIP>0?Math.round(cents(I.amt)*TIP/100):0}
+function totalC(){return cents(I.amt)+tipCents()}
+function fmtC(c){return money(c/100)}
+function newKey(){var a=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256});KEY=[].map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+function shopLine(){var s=I.shop||{};$('shopline').textContent=[s.addr,s.phone].filter(Boolean).join(' · ');
+  $('foot').textContent='FDACS Motor Vehicle Repair Registration #: '+(s.reg||'pending')+(s.email?' · '+s.email:'')}
+function draw(){
+  shopLine();var h='';
+  if(I.paid){
+    var p=I.paid;h+='<div class="ok" role="status"><b>Paid'+(p.total?' '+money(p.total):'')+'. Thank you, '+esc(I.first||'friend')+'!</b>'+
+      (p.tip?'<div class="m">Includes a '+money(p.tip)+' tip. We appreciate it!</div>':'')+(p.card?'<div class="m">'+esc(p.card)+'</div>':(p.method?'<div class="m">'+esc(p.method)+'</div>':''))+
+      '<div class="links">'+(p.receipt&&/^https:\/\//.test(p.receipt)?'<a href="'+esc(p.receipt)+'" target="_blank" rel="noopener">Square receipt</a>':'')+(I.pdf?'<a href="'+esc(I.pdf)+'" target="_blank" rel="noopener">Invoice PDF</a>':'')+'</div></div>';
+  }else{
+    h+='<div class="paybox"><div class="due"><div><div class="k">Invoice #'+esc(I.no)+' · Amount due</div><div class="big">'+money(I.amt)+'</div></div></div>';
+    if(I.card){
+      if(I.tips&&I.tips.length){h+='<label class="f">Add a tip?</label><div class="tips" id="tips"><button type="button" data-t="0" class="on" aria-pressed="true">No tip</button>'+
+        I.tips.map(function(t){return '<button type="button" data-t="'+t+'" aria-pressed="false">'+t+'%<small>'+fmtC(Math.round(cents(I.amt)*t/100))+'</small></button>'}).join('')+'</div>'}
+      h+='<div class="line" style="margin-top:12px" id="tipline" hidden><span>Tip</span><span id="tipv"></span></div>';
+      h+='<div id="gpay"></div><div class="or" id="or" hidden>or pay with card</div><div id="card"></div>';
+      h+='<button type="button" class="pri" id="go" disabled>Loading secure card form...</button><div class="err" id="err" role="alert"></div>';
+      h+='<div class="lock">🔒 Card details go straight to Square, our payment processor. We never see your card number.</div>';
+    }else if(I.payLink&&/^https:\/\//.test(I.payLink)){
+      h+='<a class="btn" href="'+esc(I.payLink)+'" target="_blank" rel="noopener">Pay '+money(I.amt)+' by card</a>';
+    }else{
+      h+='<p class="m" style="margin:10px 0 0">To pay, text us at '+esc((I.shop||{}).phone||'')+'.</p>';
+    }
+    h+='</div>';
+  }
+  h+='<h2>Invoice</h2><div id="inv">'+(I.html||'')+'</div>';
+  if(!I.paid&&I.pdf)h+='<div class="links"><a href="'+esc(I.pdf)+'" target="_blank" rel="noopener">Download PDF</a></div>';
+  $('app').innerHTML=h;
+  if(!I.paid&&I.card)setupPay();
+}
+function setTip(t){TIP=t;[].forEach.call(document.querySelectorAll('#tips button'),function(b){var on=Number(b.dataset.t)===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  var tc=tipCents();$('tipline').hidden=!tc;$('tipv').textContent=fmtC(tc);goLabel();
+  if(GPAY&&SQ&&GPAY.req)try{GPAY.req.update({total:{amount:(totalC()/100).toFixed(2),label:'Total'}})}catch(e){}}
+function goLabel(){var b=$('go');if(!b||PAYING)return;if(CARD){b.disabled=false;b.textContent='Pay '+fmtC(totalC())}}
+function loadSdk(sandbox){return new Promise(function(ok,no){if(window.Square)return ok();var s=document.createElement('script');
+  s.src=sandbox?'https://sandbox.web.squarecdn.com/v1/square.js':'https://web.squarecdn.com/v1/square.js';s.onload=function(){window.Square?ok():no(new Error('x'))};s.onerror=function(){no(new Error('x'))};document.head.appendChild(s)})}
+function dark(){return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches}
+async function setupPay(){
+  newKey();
+  var tb=$('tips');if(tb)tb.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!PAYING)setTip(Number(b.dataset.t)||0)});
+  $('go').addEventListener('click',function(){payWith(CARD)});
+  try{await loadSdk(I.card.sandbox);SQ=window.Square.payments(I.card.app,I.card.loc)}
+  catch(e){$('go').textContent='Card form did not load';$('err').textContent='The secure card form did not load. Check your connection and reload this page, or text us at '+((I.shop||{}).phone||'')+'.';return}
+  var st=dark()?{'.input-container':{borderColor:'#38342F',borderRadius:'10px'},'.input-container.is-focus':{borderColor:'#F0642A'},input:{backgroundColor:'#141414',color:'#F3F0EC'},'input::placeholder':{color:'#A8A199'},'.message-text':{color:'#A8A199'},'.message-icon':{color:'#A8A199'}}
+    :{'.input-container':{borderColor:'#D9D4CE',borderRadius:'10px'},'.input-container.is-focus':{borderColor:'#CE460B'}};
+  try{try{CARD=await SQ.card({style:st})}catch(e){CARD=await SQ.card()}await CARD.attach('#card');goLabel()}
+  catch(e){$('go').textContent='Card form did not load';$('err').textContent='The secure card form did not load. Please reload this page.';return}
+  try{var req=SQ.paymentRequest({countryCode:'US',currencyCode:'USD',total:{amount:(totalC()/100).toFixed(2),label:'Total'}});
+    var gp=await SQ.googlePay(req);await gp.attach('#gpay',{buttonColor:dark()?'white':'black',buttonSizeMode:'fill',buttonType:'pay'});GPAY=gp;GPAY.req=req;$('or').hidden=false;
+    $('gpay').addEventListener('click',function(e){e.preventDefault();payWith(GPAY,true)})}catch(e){if($('gpay'))$('gpay').innerHTML=''}
+}
+async function payWith(method,wallet){
+  if(PAYING||!method)return;var b=$('go'),err=$('err');err.textContent='';PAYING=true;b.disabled=true;b.textContent='Processing...';
+  [].forEach.call(document.querySelectorAll('#tips button'),function(x){x.disabled=true});
+  try{
+    var tc=totalC(),tr=await method.tokenize();
+    if(tr.status!=='OK'){var m=(tr.errors&&tr.errors[0]&&tr.errors[0].message)||'';throw new Error(wallet?'':(m?m+'.':'Please check your card details.'))}
+    var vt='';if(!wallet){try{var v=await SQ.verifyBuyer(tr.token,{amount:(tc/100).toFixed(2),currencyCode:'USD',intent:'CHARGE',billingContact:{givenName:I.first||''}});vt=(v&&v.token)||''}catch(e){}}
+    var r=await call('invPay',[TOKEN,{src:tr.token,vt:vt,tip:tipCents(),total:tc/100,key:KEY}]);
+    I.paid={total:r.total,tip:r.tip,card:r.card,receipt:r.receipt};CARD&&CARD.destroy&&CARD.destroy().catch(function(){});draw();window.scrollTo(0,0)
+  }catch(e){
+    PAYING=false;newKey();[].forEach.call(document.querySelectorAll('#tips button'),function(x){x.disabled=false});goLabel();
+    if(/just updated/i.test(e.message||'')){err.textContent=e.message;call('invGet',[TOKEN]).then(function(r){I=r;TIP=0;draw()}).catch(function(){});return}
+    if(/already paid/i.test(e.message||'')){call('invGet',[TOKEN]).then(function(r){I=r;draw()}).catch(function(){err.textContent=e.message});return}
+    if(e.message)err.textContent=e.message;
+  }
+}
+if(window.top===window&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)){var bk=document.createElement('a');bk.href='./';bk.textContent='← Back to Job Board';bk.className='back';document.querySelector('header').prepend(bk)}
+if(TOKEN.length<10){$('app').innerHTML='<div class="load">This invoice link is not complete. Please use the full link from your text message.</div>'}
+else call('invGet',[TOKEN]).then(function(r){I=r;draw()}).catch(function(e){$('app').innerHTML='<div class="load">'+esc(e.message)+'</div>'});
+</script>
+</body>
+</html>
