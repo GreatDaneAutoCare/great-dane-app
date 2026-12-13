@@ -97,11 +97,14 @@ a.btn{display:block;text-align:center;text-decoration:none;font-weight:700;borde
 #inv table{width:100%;border-collapse:collapse;margin-top:10px;min-width:480px}#inv th{background:#eee;text-align:left;font-size:11px;padding:5px}#inv td{border-bottom:1px solid #ccc;padding:5px;font-size:12.5px;vertical-align:top}
 #inv .r{text-align:right;white-space:nowrap}#inv .ind{padding-left:16px;color:#444}#inv .tot td{font-weight:bold;border:0}#inv .box{border:1px solid #bbb;padding:8px;margin-top:10px}
 #inv table:first-of-type{min-width:0}
+@media (max-width:560px){#inv table{min-width:0}#inv table:not(:first-of-type):not(.tot) th:nth-child(2),#inv table:not(:first-of-type):not(.tot) td:nth-child(2):not([colspan]),#inv table:not(:first-of-type):not(.tot) th:nth-child(3),#inv table:not(:first-of-type):not(.tot) td:nth-child(3),#inv table:not(:first-of-type):not(.tot) th:nth-child(4),#inv table:not(:first-of-type):not(.tot) td:nth-child(4){display:none}#inv table:first-of-type td{display:block;width:auto}}
+.hd{display:flex;gap:12px;align-items:center}.hd img{flex:none;width:48px;height:48px}.hd>div{min-width:0}
+.nw{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Great Dane Auto Care</h1><div class="m" id="shopline">Mobile auto care in Brevard County, FL</div></header>
+  <header class="hd"><img src="icon-192.png" alt="" width="48" height="48"><div><h1>Great Dane Auto Care</h1><div class="m" id="shopline">Mobile auto care in Brevard County, FL</div></div></header>
   <div id="app"><div class="load">Loading your invoice...</div></div>
   <div class="foot" id="foot"></div>
 </div>
@@ -121,7 +124,7 @@ function tipCents(){return TIP>0?Math.round(cents(I.amt)*TIP/100):0}
 function totalC(){return cents(I.amt)+tipCents()}
 function fmtC(c){return money(c/100)}
 function newKey(){var a=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256});KEY=[].map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
-function shopLine(){var s=I.shop||{};$('shopline').textContent=[s.addr,s.phone].filter(Boolean).join(' · ');
+function shopLine(){var s=I.shop||{};$('shopline').innerHTML=[s.addr].filter(Boolean).map(esc).concat(s.phone?['<span class="nw">'+esc(s.phone)+'</span>']:[]).join(' · ');
   $('foot').textContent='FDACS Motor Vehicle Repair Registration #: '+(s.reg||'pending')+(s.email?' · '+s.email:'')}
 function draw(){
   shopLine();var h='';
