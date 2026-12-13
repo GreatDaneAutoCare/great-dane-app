@@ -73,11 +73,13 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 tr.off td{color:var(--muted);text-decoration:line-through}
 .rep{font-weight:700;color:var(--accent)}
 .back{display:inline-block;margin-bottom:10px;font-weight:700;color:var(--accent);text-decoration:none;min-height:44px;line-height:44px}
+.hd{display:flex;gap:12px;align-items:center}.hd img{flex:none;width:48px;height:48px}.hd>div{min-width:0}
+.nw{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>Great Dane Auto Care</h1><div class="m" id="shopline">Mobile auto care in Brevard County, FL</div></header>
+  <header class="hd"><img src="icon-192.png" alt="" width="48" height="48"><div><h1>Great Dane Auto Care</h1><div class="m" id="shopline">Mobile auto care in Brevard County, FL</div></div></header>
   <div id="app"><div class="load">Loading your estimate...</div></div>
   <div class="foot" id="foot"></div>
 </div>
@@ -100,7 +102,7 @@ function choiceText(s){if(s.choice==='A')return 'I request a written estimate.';
 function draw(){
   var u=$('upd');if(u)u.remove();
   var s=E.shop||{},j=E.job||{},v=E.veh||{},signed=E.status==='signed',sg=E.signed||{};
-  $('shopline').textContent=[s.legal,s.addr,s.phone].filter(Boolean).join(' · ');
+  $('shopline').innerHTML=[s.legal,s.addr].filter(Boolean).map(esc).concat(s.phone?['<span class="nw">'+esc(s.phone)+'</span>']:[]).join(' · ');
   $('foot').textContent='FDACS Motor Vehicle Repair Registration #: '+(s.reg||'pending')+' · '+(s.email||'');
   var REC=E.kind==='rec';
   document.title=(REC?'Recommended work':(signed?'Signed estimate':'Your estimate'))+(j.no?' #'+j.no:'')+' | Great Dane Auto Care';
@@ -143,7 +145,7 @@ function curTotal(){return E.kind==='rec'?selTotal().t:E.total}
 function retotal(){var s=selTotal();$('totAmt').textContent=money(s.t);if($('totTop'))$('totTop').textContent=money(s.t);if($('feeAmt'))$('feeAmt').textContent=money(s.f);if($('subAmt'))$('subAmt').textContent=money(s.s+s.f);if($('taxAmt'))$('taxAmt').textContent=money(s.x);var nb=$('ntc');if(nb)nb.hidden=!(s.t>150);var cp=$('fCap');if(cp&&!cp.dataset.ed)cp.value=Math.ceil(s.t);$('go').textContent=s.t>0?'Sign and approve':'Check at least one item'}
 function form(){
   var over=E.kind==='rec'||E.total>150,h='<h2>Your choices</h2>';
-  h+='<label class="f" for="fPay">How you plan to pay</label><select id="fPay"><option>Card or pay link</option><option>Cash</option><option>Other</option></select>';
+  h+='<label class="f" for="fPay">How you plan to pay</label><select id="fPay"><option>Card</option><option>Cash</option><option>Other</option></select>';
   h+='<label class="f" for="fParts">Your old parts</label><select id="fParts"><option>Dispose of them</option><option>Return them to me</option><option>Save them for my inspection</option></select>';
   h+='<label class="f" for="fOther">Someone else who may approve work <span class="m">(optional)</span></label><input id="fOther" type="text" autocomplete="off" placeholder="Name and phone number" maxlength="120">';
   if(over){h+='<div id="ntc"'+(E.total>150?'':' hidden')+'><h2>Florida estimate notice</h2><div class="notice" role="group" aria-label="Florida written estimate notice">'+
