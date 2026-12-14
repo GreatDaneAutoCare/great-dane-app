@@ -11,7 +11,7 @@ var DEPOSIT_OVER = 200;  // when the parts on an estimate cost more than this, t
 var TIP_CHOICES = [10, 15, 20];  // tip buttons on the invoice page, in percent ([] = no tip buttons)
 var FDACS_REG = '';  // your FDACS motor vehicle repair registration number (like MV12345), shown on invoices
 var GUARANTEE = '3 months or 2,500 miles, whichever comes first, labor only';  // printed on estimates and invoices
-var LABOR_RATE = 110;  // your labor rate per hour; services with labor hours are priced hours x rate + parts cost
+var LABOR_RATE = 120;  // your labor rate per hour; services with labor hours are priced hours x rate + parts cost
 var TAX_ON_BILL = true;  // true = sales tax (TAX_RATE) shows as its own line under the prices; false = prices include sales tax
 var SHOP = { name: 'Great Dane Auto Care', legal: '', addr: '1660 Mason Terrace, Melbourne, FL 32935', phone: '321-408-0532', email: 'cacacedane@gmail.com' };  // legal: optional name line under the shop name; Florida requires the shop's name, address and phone
 var EST_PAGE = 'https://greatdaneautocare.github.io/great-dane-app/estimate.html';

@@ -504,7 +504,7 @@ $('sPick').addEventListener('change',function(){if(this.value){var p=this.value.
 var PRICES=[],Q={lines:[]},QSAVED=false,QREADY=false,qT=null,qBusy=false,qDirty=false;
 function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(l.h>0){o.h=Number(l.h);o.pc=Number(l.pc)||0}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
 /* ---------- labor pricing: price = labor hours x rate + parts cost (with tax). The customer only sees the line price. ---------- */
-function laborRate(){var r=Number(CFG.rate);return r>0?r:110}
+function laborRate(){var r=Number(CFG.rate);return r>0?r:120}
 function r2(x){return Math.round(x*100)/100}
 /* Card fees built into the price: auto-priced lines are raised so the Square fee comes out of the extra, then rounded up to a whole dollar.
    Only quotes started after this change (Q.fi) are priced this way, so a quote a customer already has never moves. */
