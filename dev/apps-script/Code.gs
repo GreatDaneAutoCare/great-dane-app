@@ -289,21 +289,6 @@ function getPriceList() {
     .map(function (r) { return { n: String(r[0]).trim(), p: r[1] === '' ? '' : Number(r[1]), t: String(r[2] || 'Service'), h: Number(r[3]) > 0 ? Number(r[3]) : '', i: String(r[4] || '').trim() }; });
 }
 
-// Save the labor time for one service (from the quote). Updates that service's row, or adds it.
-function setLaborHrs(name, h) {
-  name = String(name || '').trim().slice(0, 120); h = Math.round(Number(h) * 100) / 100;
-  if (!name) throw new Error('The line needs a name first.');
-  if (!(h > 0 && h <= 40)) throw new Error('Enter hours between 0.1 and 40.');
-  var s = priceSheet_(), n = s.getLastRow();
-  if (String(s.getRange(1, 4).getValue()) !== 'Labor hrs') s.getRange(1, 4).setValue('Labor hrs');
-  var names = n > 1 ? s.getRange(2, 1, n - 1, 1).getValues() : [], k = name.toLowerCase();
-  for (var i = 0; i < names.length; i++) {
-    if (String(names[i][0]).trim().toLowerCase() === k) { s.getRange(i + 2, 2).setValue(''); s.getRange(i + 2, 4).setValue(h); return getPriceList(); }
-  }
-  s.appendRow([name, '', 'Service', h]);
-  return getPriceList();
-}
-
 function savePriceList(items) {
   var s = priceSheet_(), n = s.getLastRow();
   if (String(s.getRange(1, 4).getValue()) !== 'Labor hrs') s.getRange(1, 4).setValue('Labor hrs');
@@ -485,7 +470,7 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, setLaborHrs: setLaborHrs, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
 }
 
 // ---------- While you're in there: add-on suggestions for a quote ----------
