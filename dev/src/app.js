@@ -502,7 +502,16 @@ $('sPick').addEventListener('change',function(){if(this.value){var p=this.value.
 
 /* ---------- quote builder ---------- */
 var PRICES=[],Q={lines:[]},QSAVED=false,QREADY=false,qT=null,qBusy=false,qDirty=false;
-function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(l.h>0){o.h=Number(l.h);o.pc=Number(l.pc)||0}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
+/* Optional (recommended) lines: the customer ticks them on the estimate. They count in the total only once approved. */
+function hasH(l){return l.h!==''&&l.h!=null&&!isNaN(Number(l.h))&&(Number(l.h)>0||(!!l.opt&&Number(l.h)===0))}
+function optOk(l){var e=J&&J.est;return !!(e&&e.status==='signed'&&Array.isArray(e.approved)&&e.approved.indexOf(cleanN(l.n))>=0)}
+function qOn(l){return !l.opt||optOk(l)}
+function pkgItems(str){return String(str||'').split(/[;\n]+/).map(function(x){x=x.trim();if(!x)return null;
+  var m=x.match(/^(.*?)\s*\(?\+\s*(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)?\)?\s*(?::\s*(.*))?$/i);
+  if(m&&m[1].trim())return {n:m[1].trim(),h:Number(m[2]),why:(m[3]||'').trim()};var c=x.indexOf(':');return {n:(c>0?x.slice(0,c):x).trim(),h:'',why:c>0?x.slice(c+1).trim():''}}).filter(function(x){return x&&x.n})}
+function sameJob(a,b){var t=toks(a),u=toks(b);return t.length&&u.length&&(t.every(function(w){return u.indexOf(w)>=0})||u.every(function(w){return t.indexOf(w)>=0}))}
+function pkgHrs(n){var h=null;(PRICES||[]).forEach(function(p){if(h!==null||!p.i||!Q.lines.some(function(l){return !l.opt&&sameJob(l.n,p.n)}))return;pkgItems(p.i).forEach(function(it){if(h===null&&it.h!==''&&sameJob(it.n,n))h=it.h})});return h}
+function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(hasH(l)){o.h=Number(l.h);o.pc=Number(l.pc)||0}if(l.opt){o.opt=1;if(l.why)o.why=String(l.why).slice(0,200)}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
 /* ---------- labor pricing: price = labor hours x rate + parts cost (with tax). The customer only sees the line price. ---------- */
 function laborRate(){var r=Number(CFG.rate);return r>0?r:120}
 function r2(x){return Math.round(x*100)/100}
@@ -520,7 +529,7 @@ function partsBySvc(){var out={},un=0;if(!X||!XREADY)return {map:out,un:0,ready:
   return {map:out,un:r2(un),ready:true}}
 function estLocked(){return !!(J&&J.est&&J.est.status==='signed')}
 function qReprice(){if(!J||estLocked())return false;var P=partsBySvc(),ch=false,rate=laborRate();
-  Q.lines.forEach(function(l){if(!(l.h>0)||l.man)return;var pc=r2(P.map[cleanN(l.n).toLowerCase()]||0),p=qPrice(l.h*rate+pc);if(l.pc!==pc||l.p!==p){l.pc=pc;l.p=p;ch=true}});
+  Q.lines.forEach(function(l){if(!hasH(l)||l.man)return;var pc=r2(P.map[cleanN(l.n).toLowerCase()]||0),p=qPrice(l.h*rate+pc);if(l.pc!==pc||l.p!==p){l.pc=pc;l.p=p;ch=true}});
   if(P.ready){var xi=-1,un=qPrice(P.un);Q.lines.forEach(function(l,i){if(l.xp)xi=i});
     if(P.un>0){if(xi<0){Q.lines.push({n:'Additional parts',p:un,f:false,xp:1});ch=true}else if(!Q.lines[xi].man&&Q.lines[xi].p!==un){Q.lines[xi].p=un;ch=true}}
     else if(xi>=0&&!Q.lines[xi].man){Q.lines.splice(xi,1);ch=true}}
@@ -536,10 +545,11 @@ async function qFlush(){
   qBusy=false;if(qDirty)qFlush()}
 document.addEventListener('visibilitychange',function(){if(document.hidden){qFlush();if(typeof pT!=='undefined'&&pT)payFlush()}});
 function num(x){x=Number(x);return isNaN(x)?0:x}
-function qTotal(){return Q.lines.reduce(function(a,l){return a+num(l.p)*(l.q?num(l.q):1)},0)}
+function qTotal(){return Q.lines.reduce(function(a,l){return qOn(l)?a+num(l.p)*(l.q?num(l.q):1):a},0)}
+function qOptSum(){return r2(Q.lines.reduce(function(a,l){return l.opt&&!optOk(l)?a+num(l.p)*(l.q?num(l.q):1):a},0))}
 /* Sales tax shown under the prices (Florida taxes the whole repair charge when parts are furnished). The $1.50 battery fee is not taxed. */
 function bTax(){var v=Number(CFG.btax);return v>0?v:0}
-function qTax(){var b=bTax();if(!b)return 0;var s=0;Q.lines.forEach(function(l){var q=l.q?num(l.q):1,p=num(l.p);if(/batter/i.test(l.n)&&!/terminal/i.test(l.n)&&p>1.5)p-=1.5;if(p>0)s+=r2(p*q)});return Math.round(r2(s)*b)/100}
+function qTax(){var b=bTax();if(!b)return 0;var s=0;Q.lines.forEach(function(l){if(!qOn(l))return;var q=l.q?num(l.q):1,p=num(l.p);if(/batter/i.test(l.n)&&!/terminal/i.test(l.n)&&p>1.5)p-=1.5;if(p>0)s+=r2(p*q)});return Math.round(r2(s)*b)/100}
 function qCust(){return r2(qTotal()+qTax())}
 function taxIn(a){var b=bTax();a=num(a);return b?Math.round(a*b/(100+b)*100)/100:0}
 function parseSvc(svc){
@@ -560,8 +570,9 @@ function hasOwn(){return /^\s*y/i.test(String(J&&J.own||''))}
 function quoteText(){
   var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,u=J.est&&J.est.url;
   var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(altLine()||(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?'));
-  var names=Q.lines.filter(function(l){return String(l.n).trim()}).map(function(l){return '- '+cleanN(l.n)}).join('\n');
-  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')+(u&&depDue()?'\nThe parts on this one run over $200, so after you sign the page asks for a parts deposit. It comes off your final bill.':'')}
+  var names=Q.lines.filter(function(l){return String(l.n).trim()&&!l.opt}).map(function(l){return '- '+cleanN(l.n)}).join('\n'),opts=Q.lines.filter(function(l){return String(l.n).trim()&&l.opt}).map(function(l){return cleanN(l.n)});
+  if(opts.length)names+=(u?'':'\nRecommended while I\u2019m in there (your choice): '+opts.join(', '));
+  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u&&opts.length?'\nI also listed a few things worth doing while I\u2019m in there. They\u2019re optional, so check the ones you want.':'')+(u?'\nReview and sign: '+u:'')+(u&&depDue()?'\nThe parts on this one run over $200, so after you sign the page asks for a parts deposit. It comes off your final bill.':'')}
 /* ---------- other times to offer when the customer's time doesn't work ---------- */
 /* Q.alt holds up to two times ('2026-12-09T10:00'); they are saved with the quote, so they are there when the customer replies. */
 function altList(){return (Q.alt||[]).map(apptInfo).filter(Boolean)}
@@ -622,29 +633,35 @@ function qDraw(){
     r.appendChild(n);r.appendChild(p);r.appendChild(x);
     if(l.xp){if(l.man){var sm=el('small','','You typed this price. ');var ub=el('button','lnk','Use parts cost');ub.type='button';ub.addEventListener('click',function(){delete l.man;qReprice();qDraw();qAuto()});sm.appendChild(ub);r.appendChild(sm)}
       else r.appendChild(el('small','','Extra parts from the Parts tab, at cost.'))}
-    else r.appendChild(qHrRow(l,i,p));
+    else{r.appendChild(qHrRow(l,i,p));r.appendChild(qOptRow(l,i))}
     if(l.p===''||l.p==null)r.appendChild(el('small','','No price yet. Type one in.'));
     box.appendChild(r)});
   qTouch(true)}
 /* Labor time on a quote line: type the hours and the price becomes hours x rate + parts. Can be saved to the price list as the time for that job. */
+function qOptRow(l,i){var w=el('label','qopt'),c=document.createElement('input'),e=J&&J.est,sg=e&&e.status==='signed';
+  c.type='checkbox';c.checked=!!l.opt;w.appendChild(c);
+  var t=l.opt?(sg?(optOk(l)?'Recommended: customer approved':'Recommended: customer declined'):'Recommended: customer can skip it on the estimate'):'Mark as recommended (customer can skip)';
+  w.appendChild(el('span','',t));if(l.opt&&l.why)w.appendChild(el('small','',l.why));
+  c.addEventListener('change',function(){if(c.checked){l.opt=1}else{delete l.opt;delete l.why;if(Number(l.h)===0&&l.h!==''){delete l.h;delete l.pc}}qReprice();qDraw();qAuto()});
+  return w}
 function qHrRow(l,i,p){var w=el('div','qhr'),hi=el('input'),u=el('span','','hr'),sum=el('span','qhs'),sv=el('button','lnk','Save time to price list');
-  hi.type='number';hi.inputMode='decimal';hi.step='0.1';hi.min='0';hi.value=l.h>0?l.h:'';hi.placeholder='Labor';hi.setAttribute('aria-label','Line '+(i+1)+' labor hours');
+  hi.type='number';hi.inputMode='decimal';hi.step='0.1';hi.min='0';hi.value=hasH(l)?l.h:'';hi.placeholder='Labor';hi.setAttribute('aria-label','Line '+(i+1)+' labor hours');
   hi.disabled=estLocked();sv.type='button';
   function say(){var lk=estLocked()?' Locked: estimate is signed.':'';sv.hidden=true;
-    if(l.h>0&&l.man){sum.textContent='You typed the price. ';var ub=el('button','lnk','Use labor + parts');ub.type='button';ub.addEventListener('click',function(){delete l.man;qReprice();qDraw();qAuto()});sum.appendChild(ub);return}
-    if(l.h>0){var pr=XREADY&&Number(l.pc)>0;sum.textContent='x '+money(laborRate())+' = '+money(r2(l.h*laborRate()))+(pr?' + parts '+money(l.pc):' + parts (Parts tab)')+'.'+lk;
+    if(hasH(l)&&l.man){sum.textContent='You typed the price. ';var ub=el('button','lnk','Use labor + parts');ub.type='button';ub.addEventListener('click',function(){delete l.man;qReprice();qDraw();qAuto()});sum.appendChild(ub);return}
+    if(hasH(l)){var pr=XREADY&&Number(l.pc)>0;sum.textContent='x '+money(laborRate())+' = '+money(r2(l.h*laborRate()))+(pr?' + parts '+money(l.pc):' + parts (Parts tab)')+'.'+lk;
       var pl=(PRICES||[]).filter(function(x){return cleanN(x.n).toLowerCase()===cleanN(l.n).toLowerCase()})[0],pf=priceFor(l.n);
-      sv.hidden=estLocked()||!cleanN(l.n)||(pl?Number(pl.h)===Number(l.h):(pf&&Number(pf.h)===Number(l.h)));return}
-    sum.textContent=estLocked()?lk.trim():'Optional. Type hours to price this line by labor.'}
-  hi.addEventListener('input',function(){if(estLocked()){hi.value=l.h>0?l.h:'';hi.disabled=true;say();return}var v=Number(hi.value);
-    if(hi.value!==''&&v>0){l.h=r2(v);delete l.man;qReprice();p.value=l.p===''||l.p==null?'':l.p}else{delete l.h;delete l.pc}
+      sv.hidden=estLocked()||!(l.h>0)||!cleanN(l.n)||(pl?Number(pl.h)===Number(l.h):(pf&&Number(pf.h)===Number(l.h)));return}
+    sum.textContent=estLocked()?lk.trim():l.opt?'Type the extra hours (0 if the labor overlaps the main job).':'Optional. Type hours to price this line by labor.'}
+  hi.addEventListener('input',function(){if(estLocked()){hi.value=hasH(l)?l.h:'';hi.disabled=true;say();return}var v=Number(hi.value);
+    if(hi.value!==''&&(v>0||(l.opt&&v===0))){l.h=r2(v);delete l.man;qReprice();p.value=l.p===''||l.p==null?'':l.p}else{delete l.h;delete l.pc}
     say();qTouch(true);qAuto()});
   sv.addEventListener('click',async function(){var n=cleanN(l.n),h=l.h;sv.disabled=true;sv.textContent='Saving...';
     try{PRICES=await gs('setLaborHrs',[n,h]);PRICES.loaded=true;qPickFill();$('jMsg').textContent='Saved '+h+' hr for "'+n+'" to your price list.';say()}
     catch(e){$('jMsg').textContent='Could not save the time: '+errText(e)}sv.disabled=false;sv.textContent='Save time to price list'});
   w.appendChild(hi);w.appendChild(u);w.appendChild(sum);w.appendChild(sv);say();return w}
 function qTouch(noRedraw){
-  $('qTot').textContent=money(qCust())||'$0';$('qTaxRow').hidden=!bTax();$('qTaxL').textContent='Sales tax ('+bTax()+'%)';$('qTax').textContent=money(qTax())||'$0';
+  $('qTot').textContent=money(qCust())||'$0';var os=qOptSum();$('qOptRow').hidden=!(os>0);$('qOpt').textContent='+'+money(os);$('qTaxRow').hidden=!bTax();$('qTaxL').textContent='Sales tax ('+bTax()+'%)';$('qTax').textContent=money(qTax())||'$0';
   var miss=Q.lines.some(function(l){return l.p===''||l.p==null});
   var sv=J.override!==''&&J.override!=null&&Number(J.override)!==qTotal();
   $('qHint').textContent=(miss?'Some lines have no price. They will not show in the text. ':'')+(QSAVED&&sv?'Unsaved changes. Saved total is '+money(J.override)+'.':(!QSAVED&&J.override!==''&&J.override!=null?'Saved total on the sheet is '+money(J.override)+'. Save to replace it with these lines.':''));
@@ -696,14 +713,17 @@ async function loadQuote(){
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
   try{var raw=await gs('getQuote',[J.ts]);if(J!==j0)return;
-    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines,alt:Array.isArray(q.alt)?q.alt:[],fi:q.fi?1:0};QSAVED=true;altDraw(true);qMsgAuto();if(qReprice())qAuto();qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
+    if(raw){var q=JSON.parse(raw);if(q&&q.lines){Q={lines:q.lines,alt:Array.isArray(q.alt)?q.alt:[],fi:q.fi?1:0};QSAVED=true;altDraw(true);qMsgAuto();if(qReprice())qAuto();else if(Q.lines.some(function(l){return l.opt})&&J.override!==''&&J.override!=null&&r2(Number(J.override))!==r2(qTotal()))qAuto();qDraw();if(!J.est&&qTotal()>0)estMake();else estDraw()}}
     else{if(!Q.lines.length||Q.lines.some(function(l){return l.u}))Q={lines:parseSvc(J.svc),alt:Q.alt||[],fi:1};
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var it=priceFor(l.n);if(it){if(it.h>0){l.h=Number(it.h);l.p=r2(l.h*laborRate())}else l.p=Number(it.p);ch=true}}});qReprice();qDraw();if(ch)qAuto()}}
   catch(e){}
   if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
 $('qCustom').addEventListener('click',function(){Q.lines.push({n:'',p:'',f:false});qDraw();var ns=document.querySelectorAll('#qLines .qline input[type=text]'),n=ns[ns.length-1];if(n){n.focus();n.scrollIntoView({block:'center'})}});
 $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')return;var p=PRICES[+v];
-  Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';qReprice();qDraw();qAuto()});
+  Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';
+  var add=pkgItems(p.i).filter(function(it){return !aoHave(it.n)});
+  add.forEach(function(it){Q.lines.push({n:it.n,h:it.h,opt:1,why:it.why||'Already reached for the '+cleanN(p.n).toLowerCase()+', so it costs less to do now.',p:'',f:false})});
+  qReprice();qDraw();qAuto();if(add.length)$('jMsg').textContent='Added '+p.n+' and '+add.length+' recommended item'+(add.length>1?'s':'')+'. Price the parts on the Parts tab.'});
 /* While you're in there: add-on suggestions for the quote. Built-in list, or Claude when an AI key is set up. Prices come only from the price list. */
 var AO=null,AOJ=null;
 function aoJobs(){return Q.lines.map(function(l){return cleanN(l.n)}).filter(function(n){return n&&!/^(parts:?|labor|additional parts|long distance)/i.test(n)})}
@@ -713,10 +733,10 @@ function aoDraw(){var box=$('aoList');box.innerHTML='';if(!AO||AOJ!==J)return;
   AO.items.forEach(function(it){var r=el('div','aoi'),t=el('div','t'),lv=el('i','lv '+it.lvl,{do:'Do with this job',suggest:'Worth offering',check:'Check it'}[it.lvl]||'Worth offering');
     t.appendChild(lv);t.appendChild(el('b','',it.n));t.appendChild(el('span','',it.why+(it.h>0?' About '+it.h+' hr extra.':'')));r.appendChild(t);
     var on=aoHave(it.n),b=el('button','btn sm',on?'Added':'+ Add');b.type='button';b.disabled=on;
-    b.addEventListener('click',function(){var p=priceFor(it.n);
-      if(p)Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});
-      else Q.lines.push({n:it.n,p:'',f:false});
-      qReprice();qDraw();qAuto();aoDraw();$('aoMsg').textContent=p?'Added '+p.n+' from your price list.':'Added '+it.n+'. It is not on your price list, so enter a price on the quote.'});
+    b.addEventListener('click',function(){var ph=pkgHrs(it.n),h=ph!==null?ph:(AO.src==='ai'&&it.h!=null&&!isNaN(Number(it.h))?Number(it.h):'');
+      Q.lines.push({n:it.n,h:h,opt:1,why:it.why||'',p:'',f:false});
+      qReprice();qDraw();qAuto();aoDraw();
+      $('aoMsg').textContent='Added '+it.n+' as a recommended item'+(h!==''?' ('+h+' hr extra). Price its parts on the Parts tab.':'. Type the extra hours on its line (0 if the labor overlaps).')});
     r.appendChild(b);box.appendChild(r)});
   if(!AO.items.length)box.appendChild(el('p','hint','Nothing extra for this job.'))}
 $('aoGo').addEventListener('click',async function(){var b=this,jobs=aoJobs(),j0=J;if(!jobs.length){$('aoMsg').textContent='Add a service to the quote first.';return}
@@ -764,16 +784,18 @@ function prDraw(){
     hr.addEventListener('input',function(){it.h=hr.value===''?'':Number(hr.value);if(it.h>0)it.p='';pv();prAuto()});
     n.addEventListener('input',function(){it.n=n.value;prAuto()});p.addEventListener('input',function(){it.p=p.value===''?'':Number(p.value);prAuto()});t.addEventListener('change',function(){it.t=t.value;prAuto()});
     x.addEventListener('click',function(){PR.splice(i,1);prDraw();prAuto()});
-    r.appendChild(n);r.appendChild(p);r.appendChild(hr);r.appendChild(t);r.appendChild(x);box.appendChild(r)});
+    var inc=el('input','inc');inc.type='text';inc.value=it.i||'';inc.placeholder='Package add-ons, e.g. Water pump +0.2; Tensioner +0';inc.setAttribute('aria-label','Add-ons included as recommended items');
+    inc.addEventListener('input',function(){it.i=inc.value;prAuto()});
+    r.appendChild(n);r.appendChild(p);r.appendChild(hr);r.appendChild(t);r.appendChild(x);if(it.t!=='Fee'&&it.t!=='Parts')r.appendChild(inc);box.appendChild(r)});
   if(!PR.length)box.appendChild(el('p','hint','No items yet. Tap Add item.'));
-  box.appendChild(el('p','hint','Each item: name, then price, labor hours and type. Services with labor hours are priced at hours x '+money(laborRate())+'/hr plus the parts cost (with tax) from the Parts tab, raised '+FEE_IN+'% to cover the card fee and rounded up to the dollar. Leave hours blank to use a fixed price (enter it with the fee already in). Customers only see the total for each service.'))}
+  box.appendChild(el('p','hint','Each item: name, then price, labor hours and type. Services with labor hours are priced at hours x '+money(laborRate())+'/hr plus the parts cost (with tax) from the Parts tab, raised '+FEE_IN+'% to cover the card fee and rounded up to the dollar. Leave hours blank to use a fixed price (enter it with the fee already in). Customers only see the total for each service. Packages: under a service, list the add-ons that go with it and the extra hours each takes, like Water pump +0.2; Idler pulleys +0; Cam seals +0.5: Often leak with age. Adding that service to a quote also adds these as recommended items the customer can tick on the estimate.'))}
 async function openPrices(){show('prices');$('prMsg').textContent='Loading...';
-  try{PR=(await gs('getPriceList')).map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h}});$('prMsg').textContent='';prDraw()}
+  try{PR=(await gs('getPriceList')).map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h,i:x.i||''}});$('prMsg').textContent='';prDraw()}
   catch(e){$('prMsg').textContent=errText(e)}}
 $('bPrices').addEventListener('click',openPrices);
 $('prAdd').addEventListener('click',function(){PR.push({n:'',p:'',t:'Service'});prDraw()});
 $('prSave').addEventListener('click',async function(){this.disabled=true;$('prMsg').textContent='Saving...';
-  try{PRICES=await gs('savePriceList',[PR]);PRICES.loaded=true;PR=PRICES.map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h}});prDraw();$('prMsg').textContent='Saved. New quotes use these prices.'}
+  try{PRICES=await gs('savePriceList',[PR]);PRICES.loaded=true;PR=PRICES.map(function(x){return {n:x.n,p:x.p,t:x.t,h:x.h,i:x.i||''}});prDraw();$('prMsg').textContent='Saved. New quotes use these prices.'}
   catch(e){$('prMsg').textContent=errText(e)}this.disabled=false});
 $('qTexted').addEventListener('change',function(){saveJob({texted:this.checked},true)});
 $('qSms').addEventListener('click',function(){qDirty=true;qFlush();J.texted=true;renderNext();if(!$('qTexted').checked){$('qTexted').checked=true;saveJob({texted:true},true)}});

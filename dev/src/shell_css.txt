@@ -349,3 +349,7 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 .aoi .lv.due{background:#FFE5CC;color:#7A2E00}
 .qline .qhr{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:-2px;font-size:.85rem;color:var(--muted)}
 .qline .qhr input{width:76px;flex:none;padding:6px 8px}.qline .qhr .qhs{flex:1 1 160px;min-width:0}.qline .qhr .lnk{font-size:.85rem}
+.qline .qopt{grid-column:1/-1;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:2px 8px;margin:2px 0 0;font:500 .85rem var(--body);color:var(--muted);cursor:pointer}
+.qline .qopt input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--accent)}.qline .qopt span{min-width:0}.qline .qopt small{grid-column:2;margin:0;font-weight:400}
+.prrow .inc{grid-column:1/-1;font-size:.85rem!important}
+#qLines .qline{padding-bottom:10px;border-bottom:1px solid var(--line)}

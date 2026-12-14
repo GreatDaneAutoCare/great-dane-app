@@ -284,9 +284,9 @@ function priceSheet_() {
 function getPriceList() {
   var s = priceSheet_(), n = s.getLastRow();
   if (n < 2) return [];
-  return s.getRange(2, 1, n - 1, 4).getValues()
+  return s.getRange(2, 1, n - 1, 5).getValues()
     .filter(function (r) { return String(r[0]).trim() !== ''; })
-    .map(function (r) { return { n: String(r[0]).trim(), p: r[1] === '' ? '' : Number(r[1]), t: String(r[2] || 'Service'), h: Number(r[3]) > 0 ? Number(r[3]) : '' }; });
+    .map(function (r) { return { n: String(r[0]).trim(), p: r[1] === '' ? '' : Number(r[1]), t: String(r[2] || 'Service'), h: Number(r[3]) > 0 ? Number(r[3]) : '', i: String(r[4] || '').trim() }; });
 }
 
 // Save the labor time for one service (from the quote). Updates that service's row, or adds it.
@@ -307,10 +307,11 @@ function setLaborHrs(name, h) {
 function savePriceList(items) {
   var s = priceSheet_(), n = s.getLastRow();
   if (String(s.getRange(1, 4).getValue()) !== 'Labor hrs') s.getRange(1, 4).setValue('Labor hrs');
-  if (n > 1) s.getRange(2, 1, n - 1, 4).clearContent();
+  if (String(s.getRange(1, 5).getValue()) !== 'Includes') s.getRange(1, 5).setValue('Includes').setFontWeight('bold');
+  if (n > 1) s.getRange(2, 1, n - 1, 5).clearContent();
   var rows = (items || []).filter(function (x) { return String(x.n || '').trim() !== ''; })
-    .map(function (x) { var h = Number(x.h) > 0 ? Number(x.h) : ''; return [String(x.n).trim(), h || x.p === '' || x.p == null ? '' : Number(x.p), String(x.t || 'Service'), h]; });
-  if (rows.length) s.getRange(2, 1, rows.length, 4).setValues(rows);
+    .map(function (x) { var h = Number(x.h) > 0 ? Number(x.h) : ''; return [String(x.n).trim(), h || x.p === '' || x.p == null ? '' : Number(x.p), String(x.t || 'Service'), h, String(x.i || '').slice(0, 1000)]; });
+  if (rows.length) s.getRange(2, 1, rows.length, 5).setValues(rows);
   return getPriceList();
 }
 
@@ -320,8 +321,9 @@ function getQuote(ts) { return blobGet_(quoteSheet_(), ts); }
 function saveQuote(row, ts, json) {
   var sh = jobsSheet_(), c = cols_(sh);
   guard_(sh, row, ts);
-  var q = JSON.parse(json), total = 0;
-  (q.lines || []).forEach(function (l) { total += (Number(l.p) || 0) * (Number(l.q) || 1); });
+  var q = JSON.parse(json), total = 0, oa = null;
+  if ((q.lines || []).some(function (l) { return l.opt; })) oa = optApproved_(ts) || [];
+  (q.lines || []).forEach(function (l) { if (l.opt && oa.indexOf(cleanLine_(l.n)) < 0) return; total += (Number(l.p) || 0) * (Number(l.q) || 1); });
   blobPut_(quoteSheet_(), ts, json);
   sh.getRange(row, col_(c, 'override')).setValue(total);
   SpreadsheetApp.flush();
@@ -1028,6 +1030,14 @@ function cleanLine_(n) { return String(n || '').replace(/\s+-\s+(?:Starting at\s
 // Everything a Florida estimate or invoice needs, read from the job, its quote, parts and appointment.
 // The customer's recommended work from the inspection, and which of it they approved on the recommendations estimate.
 function recItems_(ts) { var s = {}; try { s = JSON.parse(getInspection(ts) || '{}'); } catch (e) {} return (s.recs || []).filter(function (r) { return String(r.n || '').trim(); }); }
+// Names of the optional quote lines the customer approved when signing (null if the estimate was never signed).
+function optApproved_(ts) {
+  var s = ss_().getSheetByName('Estimates'); if (!s) return null;
+  var r = findIns_(s, String(ts)); if (!r) return null;
+  var v = s.getRange(r, 1, 1, 7).getValues()[0], sg = null;
+  try { if (String(v[4]) === 'signed') sg = JSON.parse(String(v[5] || '{}')); else { var h = JSON.parse(String(v[6] || '[]')); if (h.length) sg = h[h.length - 1].signature; } } catch (e) {}
+  return sg ? (sg.approved || []) : null;
+}
 function recApproved_(ts) {
   var s = ss_().getSheetByName('Estimates'); if (!s) return null;
   var r = findIns_(s, String(ts) + '|rec'); if (!r) return null;
@@ -1038,6 +1048,7 @@ function docLine_(l, rec) {
   var qty = Number(l.q) > 0 ? Number(l.q) : 1, o = { n: cleanLine_(l.n), q: qty, p: Number(l.p) || 0, a: Math.round(qty * (Number(l.p) || 0) * 100) / 100 };
   if (Number(l.h) > 0 && !l.man) { o.lab = Math.round(Number(l.h) * LABOR_RATE * qty * 100) / 100; o.par = Math.round((o.a - o.lab) * 100) / 100; }
   if (l.xp) o.xp = 1;
+  if (l.opt && !rec) { o.opt = 1; o.why = String(l.why || '').slice(0, 200); }
   if (rec) { o.rec = 1; o.d = String(l.d || '').slice(0, 200); o.ph = (l.ph || []).slice(0, 6); }
   return o;
 }
@@ -1047,7 +1058,11 @@ function jobDoc_(row, ts, kind) {
   var g = function (k) { return v[c[k] - 1]; };
   var priced = function (l) { return String(l.n || '').trim() && l.p !== '' && l.p != null && Number(l.p) > 0 && !l.refer; };
   var q = {}; try { q = JSON.parse(getQuote(ts) || '{}'); } catch (e) {}
-  var qlines = (q.lines || []).filter(priced).map(function (l) { return docLine_(l, false); });
+  // Optional (recommended) quote lines: the customer ticks them on the estimate. The invoice keeps only the ones approved.
+  var oa = kind === 'inv' ? optApproved_(ts) : null, okOpt = function (l) { return !!oa && oa.indexOf(cleanLine_(l.n)) >= 0; };
+  var qlines = (q.lines || []).filter(priced).filter(function (l) { return kind !== 'inv' || !l.opt || okOpt(l); })
+    .map(function (l) { var o = docLine_(l, false); if (kind === 'inv') { delete o.opt; delete o.why; } return o; });
+  var declined = kind === 'inv' ? (q.lines || []).filter(priced).filter(function (l) { return l.opt && !okOpt(l); }).map(function (l) { return cleanLine_(l.n); }) : [];
   var recs = kind === 'rec' || kind === 'inv' ? recItems_(ts) : [], appr = kind === 'inv' ? (recApproved_(ts) || []) : null;
   var rlines = recs.filter(priced).filter(function (r) { return !appr || appr.indexOf(String(r.n).trim()) >= 0; }).map(function (l) { return docLine_(l, true); });
   var lines = kind === 'rec' ? rlines : kind === 'inv' ? qlines.concat(rlines) : qlines;
@@ -1055,7 +1070,9 @@ function jobDoc_(row, ts, kind) {
   // Florida's $1.50 lead-acid battery fee is shown on its own line, carved out of the battery price, so the total matches the quote.
   var batteries = 0;
   lines.forEach(function (l) { if (/batter/i.test(l.n) && !/terminal/i.test(l.n) && l.p > 1.5) { batteries += l.q; l.bf = 1.5 * l.q; l.p = Math.round((l.p - 1.5) * 100) / 100; l.a = Math.round(l.q * l.p * 100) / 100; if (l.par != null) l.par = Math.round((l.a - l.lab) * 100) / 100; } });
-  var sub = Math.round(lines.reduce(function (a, l) { return a + l.a; }, 0) * 100) / 100, fee = batteries * 1.5;
+  var req = lines.filter(function (l) { return !l.opt; });  // totals cover the required work; optional lines are added by the customer's ticks
+  batteries = req.reduce(function (a, l) { return a + (l.bf ? l.q : 0); }, 0);
+  var sub = Math.round(req.reduce(function (a, l) { return a + l.a; }, 0) * 100) / 100, fee = batteries * 1.5;
   var tax = TAX_ON_BILL ? Math.round(sub * TAX_RATE) / 100 : 0;
   var ap = apptMap_()[String(ts)], when = ap && ap.start ? String(ap.start).replace('T', ' ') : fmt_(g('when'), tz);
   return {
@@ -1065,8 +1082,9 @@ function jobDoc_(row, ts, kind) {
     lines: lines, batteries: batteries, fee: fee, taxIncluded: !TAX_ON_BILL, taxRate: TAX_RATE, tax: tax, sub: sub,
     total: Math.round((sub + fee + tax) * 100) / 100, when: when, guarantee: GUARANTEE, estCharge: 'Free',
     rate: 'Flat rate per service (parts and labor included)', report: String(g('report') || ''),
-    notes: recs.filter(function (r) { return r.refer; }).map(function (r) { return cleanLine_(r.n); }),
+    notes: recs.filter(function (r) { return r.refer; }).map(function (r) { return cleanLine_(r.n); }), declined: declined,
     parts: (x.list || []).filter(function (p) { return !p.rec || (appr && appr.indexOf(String(p.s || '').trim()) >= 0) || kind === 'rec'; })
+      .filter(function (p) { return declined.indexOf(cleanLine_(p.s || '')) < 0; })
       .map(function (p) { return { n: String(p.n || '').trim(), s: cleanLine_(p.s || ''), pr: p.pr }; }).filter(function (p) { return p.n; })
   };
 }
@@ -1079,14 +1097,25 @@ function makeEstimate(row, ts, kind) {
   var links = {};
   if (kind) { var ids = []; d.lines.forEach(function (l) { (l.ph || []).forEach(function (id) { ids.push(id); }); }); if (ids.length) links = photoLinks(ids); }
   var snap = { kind: kind, shop: d.shop, job: d.job, veh: d.veh, lines: d.lines.map(function (l) {
-      var o = { n: l.n, q: l.q, p: l.p, a: l.a }; if (l.bf) o.bf = l.bf;
+      var o = { n: l.n, q: l.q, p: l.p, a: l.a }; if (l.bf) o.bf = l.bf; if (l.opt) { o.opt = 1; o.why = l.why || ''; }
       if (kind) { o.d = l.d || ''; o.ph = (l.ph || []).filter(function (id) { return links[id]; }).map(function (id) { return { v: links[id], t: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800' }; }); }
       return o; }),
     batteries: d.batteries, fee: d.fee, taxIncluded: d.taxIncluded, taxRate: d.taxRate, tax: d.tax, sub: d.sub, total: d.total, when: d.when, guarantee: d.guarantee, estCharge: d.estCharge, rate: d.rate,
     notes: kind ? d.notes : [], report: kind ? d.report : '', created: new Date().toISOString() };
   // Parts deposit: the parts cost (rounded up to the dollar) when it is over DEPOSIT_OVER. Paid on the estimate page after signing.
-  var pc = partsCost_(d.parts) || Math.round(d.lines.reduce(function (t, l) { return t + (l.par > 0 ? l.par : 0); }, 0) * 100) / 100;  // receipt or store prices, else the parts share of the quote
-  if (!kind && DEPOSIT_OVER > 0 && pc > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(pc), Math.floor(d.total));
+  // Parts cost per line (receipt or store prices, else the parts share of the quote). Optional lines count only if the customer ticks them.
+  var pmap = {}, lk = function (n) { return cleanLine_(n).toLowerCase(); };
+  (d.parts || []).forEach(function (p) { var k = lk(p.s || ''); pmap[k] = (pmap[k] || 0) + partsCost_([p]); });
+  var lineKeys = {}; d.lines.forEach(function (l) { lineKeys[lk(l.n)] = 1; });
+  var loose = Object.keys(pmap).filter(function (k) { return !lineKeys[k]; }).reduce(function (a, k) { return a + pmap[k]; }, 0);
+  var lpc = function (l) { return pmap[lk(l.n)] || (l.par > 0 ? l.par : 0); };
+  var depBase = Math.round((loose + d.lines.filter(function (l) { return !l.opt; }).reduce(function (a, l) { return a + lpc(l); }, 0)) * 100) / 100, optPc = {}, optAll = 0;
+  d.lines.forEach(function (l, i) { if (l.opt) { optPc[i] = Math.round(lpc(l) * 100) / 100; optAll += optPc[i]; } });
+  if (!kind && DEPOSIT_OVER > 0) {
+    snap.depBase = depBase; snap.optPc = optPc;
+    if (depBase > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(depBase), Math.floor(d.total));
+    if (optAll > 0 && depBase + optAll > DEPOSIT_OVER) snap.depMaybe = true;
+  }
   var s = estSheet_(), r = findIns_(s, key), token, status = 'sent', sig = '';
   if (r) {
     var cur = s.getRange(r, 1, 1, 6).getValues()[0], old = {};
@@ -1125,6 +1154,7 @@ function estGet(token) {
   delete sig.file;
   snap.status = String(v[4] || 'sent') === 'signed' ? 'signed' : 'open';
   snap.signed = snap.status === 'signed' ? sig : null;
+  delete snap.depBase; delete snap.optPc;
   var dp = null; try { dp = v[7] ? JSON.parse(String(v[7])) : null; } catch (e) {}
   snap.depPaid = dp ? { amt: dp.amt, at: dp.at, card: dp.card || '', receipt: dp.receipt || '' } : null;
   if (snap.deposit > 0 && !dp && cardReady_()) snap.card = { app: SQUARE_APP_ID, loc: String(PropertiesService.getScriptProperties().getProperty('SQUARE_LOCATION') || '').trim(), sandbox: /^sandbox-/.test(SQUARE_APP_ID) };
@@ -1190,6 +1220,19 @@ function estSign(token, d) {
     var ssub = Math.round(sel.reduce(function (a, l) { return a + l.a; }, 0) * 100) / 100, sfee = sel.reduce(function (a, l) { return a + (l.bf || 0); }, 0);
     tot = Math.round((ssub + sfee + (snap.taxIncluded ? 0 : Math.round(ssub * Number(snap.taxRate || 0)) / 100)) * 100) / 100;
   }
+  var hasOpt = snap.kind !== 'rec' && (snap.lines || []).some(function (l) { return l.opt; });
+  if (hasOpt) {  // required work plus the recommended items the customer ticked
+    var oidx = (d.approve || []).map(Number), chosen = (snap.lines || []).filter(function (l, i) { return !l.opt || oidx.indexOf(i) >= 0; });
+    appr = (snap.lines || []).filter(function (l, i) { return l.opt && oidx.indexOf(i) >= 0; }).map(function (l) { return l.n; });
+    var csub = Math.round(chosen.reduce(function (a, l) { return a + l.a; }, 0) * 100) / 100, cfee = chosen.reduce(function (a, l) { return a + (l.bf || 0); }, 0);
+    tot = Math.round((csub + cfee + (snap.taxIncluded ? 0 : Math.round(csub * Number(snap.taxRate || 0)) / 100)) * 100) / 100;
+    if (DEPOSIT_OVER > 0 && snap.depBase != null) {  // the parts deposit follows what they approved
+      var dep = Number(snap.depBase) || 0; (snap.lines || []).forEach(function (l, i) { if (l.opt && oidx.indexOf(i) >= 0) dep += Number((snap.optPc || {})[i]) || 0; });
+      if (dep > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(dep), Math.floor(tot)); else delete snap.deposit;
+      f.s.getRange(f.r, 4).setValue(JSON.stringify(snap));
+      try { f.s.getRange(f.r, 9).setValue(snap.deposit || ''); } catch (e) {}
+    }
+  }
   if (tot > 150) {
     choice = String(d.choice || '');
     if (['A', 'B', 'C'].indexOf(choice) < 0) throw new Error('Please check one of the statements in the box.');
@@ -1205,7 +1248,7 @@ function estSign(token, d) {
   }
   var sig = { name: name, at: new Date().toISOString(), choice: choice, cap: cap, pay: pay, parts: parts, approved: appr, total: tot, other: String(d.other || '').slice(0, 120), odo: String(d.odo || '').replace(/[^0-9]/g, '').slice(0, 7), file: file };
   f.s.getRange(f.r, 5, 1, 2).setValues([['signed', JSON.stringify(sig)]]);
-  var what = appr ? 'Recommended work approved (' + appr.join(', ') + ')' : 'Estimate signed';
+  var what = snap.kind === 'rec' ? 'Recommended work approved (' + appr.join(', ') + ')' : 'Estimate signed' + (hasOpt ? ' (recommended items approved: ' + (appr.length ? appr.join(', ') : 'none') + ')' : '');
   var label = choice === 'A' ? 'requested a written estimate' : choice === 'B' ? 'no written estimate, limit ' + money_(cap) : choice === 'C' ? 'did not request a written estimate' : 'signed';
   var ts = String(v[0]);
   try { appendMsg_(ts, { k: 'note', t: sig.at, x: what + ' by ' + name + ' (' + label + '). Total ' + money_(tot) + '. Old parts: ' + parts + '.', id: 'est-' + token + '-' + sig.at }); } catch (e) {}
@@ -1265,6 +1308,7 @@ function makeInvoice(row, ts, o) {
     '<div class="box"><b>Work performed:</b> ' + esc_(d.lines.map(function (l) { return l.n; }).join('; ')) + '. A multi-point inspection was completed' + (d.report ? ' and the report was sent to you' : '') + '.</div>' +
     '<table><tr><th>Description of work, parts and labor</th><th>Type</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr>' + rows + '</table>' +
     '<table class="tot"><tr><td class="r">Subtotal</td><td class="r" style="width:110px">' + money_(d.sub + d.fee + adj) + '</td></tr><tr><td class="r">Sales tax' + (d.taxIncluded ? '' : ' (' + d.taxRate + '%)') + '</td><td class="r">' + (d.taxIncluded ? 'Included in prices' : money_(d.tax)) + '</td></tr><tr><td class="r">TOTAL</td><td class="r">' + money_(amt) + '</td></tr>' + (dep > 0 ? '<tr><td class="r">Parts deposit paid</td><td class="r">-' + money_(dep) + '</td></tr>' : '') + '<tr><td class="r">' + paid + '</td><td></td></tr></table>' +
+    (d.declined && d.declined.length ? '<p><b>Recommended work you declined:</b> ' + d.declined.map(esc_).join(', ') + '. Not done and not charged.</p>' : '') +
     '<div class="box"><b>Parts:</b> All replacement parts installed are new. No used, rebuilt or reconditioned parts were installed.<br>' +
     '<b>Guarantee:</b> ' + esc_(GUARANTEE) + '.<br>' +
     '<b>Labor rate:</b> ' + money_(LABOR_RATE) + ' per hour.<br>' +
