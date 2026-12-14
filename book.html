@@ -173,7 +173,7 @@ footer p{margin:0 0 8px}
     <li>Spark plugs</li>
     <li>Belts and hoses</li>
   </ul>
-  <p class="note">We do maintenance and light repairs, not towing. Not sure what’s wrong? Pick “Something else / not sure” and tell us. If it needs a shop, we’ll say so.</p>
+  <p class="note">We do maintenance and light repairs, not towing. Not sure what’s wrong? Pick “Other” and tell us. If it needs a shop, we’ll say so.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -289,10 +289,10 @@ var SVC=[['Maintenance',[['Synthetic oil change','Synthetic oil & filter change'
   ['Brakes',[['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement']]],
   ['Engine',[['Spark plugs / ignition coils','Spark plug replacement'],['Serpentine belt','Belt replacement'],['Hose','Hose replacement'],['Starter','Starter replacement'],['Alternator','Alternator replacement'],['Water pump','Water pump replacement'],['Radiator','Radiator replacement'],['Valve cover gasket','Valve cover gasket replacement']]],
   ['Suspension and steering',[['Struts','Strut replacement'],['Tie rods','Tie rod replacement'],['Sway bar links','Sway bar link replacement'],['Control arms','Control arm replacement'],['Ball joints','Ball joint replacement'],['Wheel bearing','Wheel bearing replacement'],['Coilovers','Coilover install']]],
-  ['Not sure?',[['Something else / not sure','Something else / not sure']]]];
-var OTHER='Something else / not sure';
+  ['',[['Other','Other']]]];
+var OTHER='Other';
 function $(id){return document.getElementById(id)}
-var box=$('svc');SVC.forEach(function(g){var h=document.createElement('p');h.className='grp';h.textContent=g[0];box.appendChild(h);g[1].forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)})});
+var box=$('svc');SVC.forEach(function(g){var h=document.createElement('p');h.className='grp';h.textContent=g[0];if(!g[0]){h.setAttribute('aria-hidden','true');h.style.margin='6px 0 0'}box.appendChild(h);g[1].forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)})});
 box.addEventListener('change',function(e){if(e.target.value!==OTHER)return;var on=e.target.checked;$('othBox').hidden=!on;if(on)$('oth').focus()});
 /* day: tomorrow by default, nothing in the past */
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -320,7 +320,7 @@ $('bk').addEventListener('submit',function(ev){ev.preventDefault();tried=true;
   var v=check(),svc=v.svc,vin=v.vin,ymm=v.ymm,day=v.day,addr=v.addr,nm=v.nm,ph=v.ph;
   var first=document.querySelector('.bk .err:not([hidden])');if(first){first.closest('fieldset')?first.closest('fieldset').scrollIntoView({behavior:'smooth',block:'start'}):first.scrollIntoView({block:'center'});return}
   var b=new URLSearchParams(),dp=day.split('-'),t=$('tm').value,h=t==='any'?12:+t,notes=$('nt').value.trim();
-  if(v.oth)notes='Not sure / other: '+v.oth+(notes?'\n'+notes:'');
+  if(v.oth)notes='Other: '+v.oth+(notes?'\n'+notes:'');
   svc.forEach(function(s){b.append('entry.'+F.svc,s)});
   b.append('entry.'+F.own,$('own').checked?'Yes':'No');
   b.append('entry.'+F.when+'_year',dp[0]);b.append('entry.'+F.when+'_month',String(+dp[1]));b.append('entry.'+F.when+'_day',String(+dp[2]));b.append('entry.'+F.when+'_hour',('0'+h).slice(-2));b.append('entry.'+F.when+'_minute','00');
