@@ -942,7 +942,7 @@ function recReprice(){if(!S||recLocked())return false;var P=partsBySvc(),ch=fals
   S.recs.forEach(function(r){if(r.refer||!(r.h>0)||r.man)return;var pc=r2(P.map[cleanN(r.n).toLowerCase()]||0),p=r.fi?feeUp(r.h*rate+pc):r2(r.h*rate+pc);if(r.pc!==pc||r.p!==p){r.pc=pc;r.p=p;ch=true}});return ch}
 function recRepriceSave(force){if(recReprice()||force){irDraw();irPaint();touch();recSync()}}
 var recT=null,recBusy=false;
-function recSync(){clearTimeout(recT);recT=setTimeout(recMake,2500)}
+function recSync(){clearTimeout(recT);recT=setTimeout(recMake,2500);xSyncSoon()}
 async function recMake(){if(!J||!S||recBusy||recLocked())return;if(!irList().some(function(r){return Number(r.p)>0})){recDrawEst();return}
   recBusy=true;var j0=J;try{clearTimeout(saveT);await flush();var r=await gs('makeEstimate',[j0.row,j0.ts,'rec']);if(r)j0.rest=Object.assign({},r.status==='signed'&&j0.rest?j0.rest:{},r)}
   catch(e){if(J===j0)$('recEst').textContent='Could not make the recommendations estimate: '+errText(e)}
@@ -1265,7 +1265,11 @@ function qReprice(){if(!J||estLocked())return false;var P=partsBySvc(),ch=false,
     else if(xi>=0&&!Q.lines[xi].man){Q.lines.splice(xi,1);ch=true}}
   return ch}
 function qRepriceSave(){if(qReprice()){qDraw();if(XREADY)qAuto()}}
-function qAuto(){qDirty=true;clearTimeout(qT);qT=setTimeout(qFlush,1000);$('jMsg').textContent='Saving...'}
+function qAuto(){qDirty=true;clearTimeout(qT);qT=setTimeout(qFlush,1000);$('jMsg').textContent='Saving...';xSyncSoon()}
+/* The parts list follows the quote (and approved recommendations): when they change, redraw it and save the new list. */
+var xsT=null;function xSyncSoon(){clearTimeout(xsT);xsT=setTimeout(xSync,700)}
+function xSync(){if(typeof XREADY==='undefined'||!XREADY||!J)return;var snap=xSnapshot();
+  if(JSON.stringify(snap)===JSON.stringify(X.list||[]))return;if(!$('tx').hidden)xDraw();xAuto()}
 async function qFlush(){
   clearTimeout(qT);if(!J||!qDirty)return;if(qBusy)return;
   qDirty=false;qBusy=true;var j0=J,keep=qKeep();
@@ -1653,7 +1657,7 @@ var XREADY=false;
 async function loadParts(){
   X={};XREADY=false;xDraw();xDecDraw('Looking up...');var j0=J;
   try{var raw=await gs('getParts',[J.ts]);if(J!==j0)return;if(raw){X=JSON.parse(raw)||{};xDraw()}XREADY=true;renderNext();if(TAB==='p')payLinks()}catch(e){}
-  if(J===j0){profit();qRepriceSave();recRepriceSave()}
+  if(J===j0){profit();qRepriceSave();recRepriceSave();xSyncSoon()}
   if(J===j0)xDecode(false)}
 ['xWt','xCap','xNotes'].forEach(function(id){$(id).addEventListener('input',function(){X[this.dataset.x]=this.value;var on=$('xOilName');if(on)on.textContent=oilName(partLines().type);xAuto()})});
 
