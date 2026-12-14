@@ -127,10 +127,10 @@ function draw(){
   h+='<h2>'+(REC?'Recommended work':'Work requested')+'</h2><table>';
   var ap=SEL&&signed&&sg.approved?sg.approved:null,optHead=false;
   (E.lines||[]).forEach(function(l,i){var off=ap&&(REC||l.opt)&&ap.indexOf(l.n)<0;
-    if(OPT&&l.opt&&!optHead){optHead=true;h+='<tr class="opth"><td colspan="2"><b>Recommended while we\u2019re in there</b><div class="m">'+(signed?'Your choices are below.':'Optional. These parts are already reached for the main job, so doing them now saves labor later. Check the ones you want.')+'</div></td></tr>'}
+    if(OPT&&l.opt&&!optHead){optHead=true;h+='<tr class="opth"><td colspan="2"><b>Recommended while we\u2019re in there</b><div class="m">'+(signed?'Your choices are below.':'Optional. These parts are already reached for the main job, so doing them now saves labor later. Uncheck any you don\u2019t want.')+'</div></td></tr>'}
     var nm=esc(l.n)+(l.q>1?' <span class="m">× '+l.q+'</span>':'')+(off?' <span class="m">(not approved)</span>':'');
     if(REC&&!signed)nm='<label class="pick"><input type="checkbox" class="rk" data-i="'+i+'" checked><span>'+nm+'</span></label>';
-    if(OPT&&l.opt&&!signed)nm='<label class="pick"><input type="checkbox" class="rk" data-i="'+i+'"><span>'+nm+'</span></label>';
+    if(OPT&&l.opt&&!signed)nm='<label class="pick"><input type="checkbox" class="rk" data-i="'+i+'" checked><span>'+nm+'</span></label>';
     if(OPT&&l.opt&&l.why)nm+='<div class="m">'+esc(l.why)+'</div>';
     if(REC&&l.d)nm+='<div class="m">'+esc(l.d)+'</div>';
     if(REC&&l.ph&&l.ph.length)nm+='<div class="phs">'+l.ph.map(function(p){return /^https:\/\//.test(p.v)?'<a href="'+esc(p.v)+'" target="_blank" rel="noopener"><img src="'+esc(p.t)+'" alt="Photo of '+esc(l.n)+'" loading="lazy"></a>':''}).join('')+'</div>';
