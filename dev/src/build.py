@@ -15,6 +15,7 @@ shell='''<div class="app">
   <div class="top hdr"><div class="brand"><img src="'''+LOGO+'''" alt=""><div><h1>Great Dane</h1><small>Auto Care &middot; Job Board</small></div></div><span class="tr"><button type="button" class="ib" id="bTheme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg></button><button type="button" class="ib" id="bRefresh" onclick="loadJobs()" aria-label="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg></button></span></div>
   <input class="search" id="search" type="search" placeholder="Search name, job number or vehicle" aria-label="Search jobs">
   <div class="seg stages" id="stages" role="tablist" aria-label="Job stage"></div>
+  <button type="button" class="pri newjob" id="bNew">+ New job</button>
   <p class="hint" id="listMsg"></p>
   <div id="inbox" class="inbox" hidden></div>
   <div id="list"></div>
@@ -133,6 +134,24 @@ shell='''<div class="app">
   <div id="sList"></div>
   <h2 class="sub">Requested for this day, no time set</h2><div id="sReq"></div>
   <h2 class="sub">Parts to pick up</h2><p class="hint" id="sPartsNote"></p><div id="sParts"></div>
+</div>
+<div id="vNew" hidden>
+  <div class="jbar"><button type="button" class="ib" id="nwBack" aria-label="Back to jobs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="jt"><b>New job</b><small>For a customer who called or texted</small></div></div>
+  <div class="panel">
+    <label for="nwName">Customer name</label><input id="nwName" type="text" autocomplete="off" autocapitalize="words" style="margin-top:0">
+    <label for="nwPhone">Mobile number</label><input id="nwPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="321-555-0100">
+    <label for="nwVin">VIN <span class="opt">(if you have it)</span></label><input id="nwVin" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17">
+    <label for="nwYmm">Year, make and model <span class="opt">(if no VIN)</span></label><input id="nwYmm" type="text" autocomplete="off" placeholder="2016 Honda Odyssey">
+    <label>Services</label><div class="nsvc" id="nwSvc"></div>
+    <label for="nwAddr">Address <span class="opt">(if you have it)</span></label><input id="nwAddr" type="text" autocomplete="off">
+    <div class="nrow"><div><label for="nwDay">Day <span class="opt">(if set)</span></label><input id="nwDay" type="date"></div><div><label for="nwHour">Time</label><select id="nwHour"><option value="any">Any time</option></select></div></div>
+    <label for="nwThere">Will they be there?</label><select id="nwThere"><option value="">Not asked yet</option><option value="yes">Yes</option><option value="no">No, keys left out or car unlocked</option></select>
+    <label for="nwNotes">Notes</label><textarea id="nwNotes" rows="3" placeholder="What they told you"></textarea>
+    <label class="tick"><input type="checkbox" id="nwOwn"> They have their own parts</label>
+    <label class="tick"><input type="checkbox" id="nwOk"> They said it's OK to text them</label>
+  </div>
+  <div class="acts"><button type="button" id="nwSave" class="pri">Add job</button></div>
+  <p class="status" id="nwMsg" role="status"></p>
 </div>
 <div id="vRem" hidden>
   <h1 class="vt">Reminders</h1>

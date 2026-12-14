@@ -465,7 +465,7 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, makeInvoice: makeInvoice, saveAddr: saveAddr };
 }
 
 function getConfig() {
@@ -735,8 +735,54 @@ function setupAutomations() {
   ScriptApp.newTrigger('weeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(22).create();
   return 'Automations are on.';
 }
+// ---------- New job from the Job Board (a customer who called or texted) ----------
+// It goes through the same Google Form as the booking page, so the row, job number and status work exactly like a booking.
+var FORM_POST = 'https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/formResponse';
+var FORM_ENTRY = { svc: '754025647', own: '1241392535', when: '63190930', name: '2072724160', phone: '405079324', addr: '110297425', there: '935682847', vin: '1877736890', ok: '718748116', notes: '1095309741' };
+var THERE_OPTS = { yes: "Yes, I'll be there", no: "No, I'll leave the car unlocked or the keys somewhere safe (tell us where below)" };
+function addJob(d) {
+  d = d || {};
+  var svc = (Array.isArray(d.svc) ? d.svc : []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+  var name = String(d.name || '').replace(/\s+/g, ' ').trim(), ph = String(d.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  var vin = String(d.vin || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), ymm = String(d.ymm || '').replace(/\s+/g, ' ').trim();
+  if (!svc.length) throw new Error('Pick at least one service.');
+  if (name.length < 2) throw new Error('Enter the customer name.');
+  if (ph.length !== 10) throw new Error('Enter a 10-digit phone number.');
+  if (vin.length !== 17 && !ymm) throw new Error('Enter the VIN, or the year, make and model.');
+  if (d.ok !== true) throw new Error('Check the box once the customer has said it is OK to text them.');
+  var tz = ss_().getSpreadsheetTimeZone(), noTime = !/^\d{4}-\d{2}-\d{2}$/.test(String(d.day || ''));
+  var dp = noTime ? Utilities.formatDate(new Date(Date.now() + 864e5), tz, 'yyyy-MM-dd').split('-') : String(d.day).split('-');
+  var hr = /^\d{1,2}$/.test(String(d.hour)) && +d.hour >= 0 && +d.hour <= 23 ? +d.hour : 12;
+  var notes = [String(d.notes || '').trim(), noTime ? 'Time not set yet.' : (String(d.hour) === 'any' ? 'Any time works.' : ''), 'Added in the Job Board.'].filter(Boolean).join('\n');
+  var pairs = svc.map(function (x) { return ['entry.' + FORM_ENTRY.svc, x]; }).concat([
+    ['entry.' + FORM_ENTRY.own, d.own ? 'Yes' : 'No'],
+    ['entry.' + FORM_ENTRY.when + '_year', dp[0]], ['entry.' + FORM_ENTRY.when + '_month', String(+dp[1])], ['entry.' + FORM_ENTRY.when + '_day', String(+dp[2])],
+    ['entry.' + FORM_ENTRY.when + '_hour', ('0' + hr).slice(-2)], ['entry.' + FORM_ENTRY.when + '_minute', '00'],
+    ['entry.' + FORM_ENTRY.name, name], ['entry.' + FORM_ENTRY.phone, ph.slice(0, 3) + '-' + ph.slice(3, 6) + '-' + ph.slice(6)],
+    ['entry.' + FORM_ENTRY.addr, String(d.addr || '').trim() || 'To be confirmed'],
+    ['entry.' + FORM_ENTRY.vin, vin.length === 17 ? vin : ymm + ' (no VIN yet)'],
+    ['entry.' + FORM_ENTRY.ok, 'Yes'], ['entry.' + FORM_ENTRY.notes, notes], ['fvv', '1'], ['pageHistory', '0']]);
+  if (THERE_OPTS[d.there]) pairs.push(['entry.' + FORM_ENTRY.there, THERE_OPTS[d.there]]);
+  var body = pairs.map(function (p) { return encodeURIComponent(p[0]) + '=' + encodeURIComponent(p[1]); }).join('&');
+  var before = lastJobRow_(jobsSheet_());
+  CacheService.getScriptCache().put('manualJob', '1', 60);  // no "new booking" email for a job you added yourself
+  var res = UrlFetchApp.fetch(FORM_POST, { method: 'post', contentType: 'application/x-www-form-urlencoded', payload: body, muteHttpExceptions: true, followRedirects: true });
+  if (res.getResponseCode() !== 200) throw new Error('The job did not save (Google Form said ' + res.getResponseCode() + '). Check that every service is still an option on the form, then try again.');
+  // The form writes the row a moment later; wait for it so the app can open the new job.
+  for (var k = 0; k < 10; k++) {
+    Utilities.sleep(1200); SpreadsheetApp.flush();
+    var sh = jobsSheet_();
+    if (lastJobRow_(sh) > before) {
+      var j = getJobs().filter(function (x) { return x.row > before && last10_(x.phone) === ph; })[0];
+      if (j) return { ts: j.ts, jobNo: j.jobNo || '' };
+    }
+  }
+  return { ts: '', jobNo: '' };
+}
+function last10_(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
 function onBooking(e) {
   if (!BOOKING_EMAIL) return;
+  if (CacheService.getScriptCache().get('manualJob')) return;  // you added this job yourself in the Job Board
   SpreadsheetApp.flush();
   var sh = jobsSheet_(), row = e && e.range && e.range.getSheet().getName() === sh.getName() ? e.range.getRow() : lastJobRow_(sh);
   var j = getJobs().filter(function (x) { return x.row === row; })[0];

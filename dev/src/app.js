@@ -259,8 +259,8 @@ function irDraw(){
     box.appendChild(sm);var r2w=el('div','acts');r2w.style.marginTop='4px';r2w.appendChild(d);box.appendChild(r2w)})}
 $('recAdd').addEventListener('click',function(){if(S)recSheet('',null)});
 /* ---------- views ---------- */
-function show(v){$('vList').hidden=v!=='list';$('vJob').hidden=v!=='job';$('vPrices').hidden=v!=='prices';$('vRem').hidden=v!=='rem';$('vSched').hidden=v!=='sched';
-  $('bnav').hidden=v==='job';document.body.classList.toggle('injob',v==='job');
+function show(v){$('vList').hidden=v!=='list';$('vJob').hidden=v!=='job';$('vNew').hidden=v!=='new';$('vPrices').hidden=v!=='prices';$('vRem').hidden=v!=='rem';$('vSched').hidden=v!=='sched';
+  $('bnav').hidden=v==='job'||v==='new';document.body.classList.toggle('injob',v==='job'||v==='new');
   [['nJobs','list'],['nSched','sched'],['nRem','rem'],['bPrices','prices']].forEach(function(p){$(p[0]).classList.toggle('on',p[1]===v)});window.scrollTo(0,0)}
 /* stage of a job: what to do next */
 function mapsUrl(addr){return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(String(addr||'')+(/\bfl\b|florida/i.test(addr||'')?'':', FL'))}
@@ -367,6 +367,26 @@ async function saveJob(f,silent){
   return false}
 $('bBack').addEventListener('click',async function(){await qFlush();if(pT)await payFlush();show('list');loadJobs()});
 $('nJobs').addEventListener('click',function(){show('list');renderList()});
+/* New job: a customer who called or texted. Same services as the booking page (book.html SVC) - keep the two lists matching the Google Form. */
+var NW_SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Bulb','Bulb replacement'],
+  ['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement'],['Spark plugs / coils','Spark plug replacement'],['Serpentine belt','Belt replacement'],['Hose','Hose replacement'],['Starter','Starter replacement'],['Alternator','Alternator replacement'],['Water pump','Water pump replacement'],['Radiator','Radiator replacement'],['Valve cover gasket','Valve cover gasket replacement'],
+  ['Struts','Strut replacement'],['Tie rods','Tie rod replacement'],['Sway bar links','Sway bar link replacement'],['Control arms','Control arm replacement'],['Ball joints','Ball joint replacement'],['Wheel bearing','Wheel bearing replacement'],['Coilovers','Coilover install'],['Something else','Something else / not sure']];
+(function(){var b=$('nwSvc');NW_SVC.forEach(function(s){var l=el('label','nchip');var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));b.appendChild(l)});
+  var h=$('nwHour');for(var k=7;k<=19;k++){var o=document.createElement('option');o.value=k;o.textContent=(k%12||12)+':00 '+(k<12?'AM':'PM');h.appendChild(o)}})();
+function newOpen(){['nwName','nwPhone','nwVin','nwYmm','nwAddr','nwDay','nwNotes'].forEach(function(i){$(i).value=''});$('nwHour').value='any';$('nwThere').value='';$('nwOwn').checked=false;$('nwOk').checked=false;
+  [].forEach.call(document.querySelectorAll('#nwSvc input'),function(i){i.checked=false});$('nwMsg').textContent='';$('nwSave').disabled=false;show('new');setTimeout(function(){$('nwName').focus()},50)}
+$('bNew').addEventListener('click',newOpen);
+$('nwBack').addEventListener('click',function(){show('list');renderList()});
+$('nwPhone').addEventListener('input',function(){var d=this.value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').slice(0,10);this.value=d.length>6?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):d.length>3?d.slice(0,3)+'-'+d.slice(3):d});
+$('nwSave').addEventListener('click',async function(){var m=$('nwMsg'),b=this;
+  var d={svc:[].map.call(document.querySelectorAll('#nwSvc input:checked'),function(i){return i.value}),name:$('nwName').value.trim(),phone:$('nwPhone').value,vin:$('nwVin').value.trim(),ymm:$('nwYmm').value.trim(),
+    addr:$('nwAddr').value.trim(),day:$('nwDay').value,hour:$('nwHour').value,there:$('nwThere').value,notes:$('nwNotes').value.trim(),own:$('nwOwn').checked,ok:$('nwOk').checked};
+  var miss=!d.svc.length?'Pick at least one service.':d.name.length<2?'Enter the customer name.':last10(d.phone).length!==10?'Enter a 10-digit mobile number.':(d.vin.replace(/\W/g,'').length!==17&&!d.ymm)?'Enter the VIN, or the year, make and model.':!d.ok?'Check the box once they have said it is OK to text them.':'';
+  if(miss){m.textContent=miss;return}
+  b.disabled=true;m.textContent='Adding the job...';
+  try{var r=await gs('addJob',[d]);JOBS=await gs('getJobs');var j=r&&r.ts?JOBS.filter(function(x){return x.ts===r.ts})[0]:null;
+    if(j){show('list');renderList();openJob(j)}else{show('list');renderList();$('listMsg').textContent='Job added. It may take a moment to show up; tap refresh if you do not see it.'}}
+  catch(e){m.textContent=errText(e);b.disabled=false}});
 $('nRem').addEventListener('click',function(){show('rem');renderRem()});
 /* oil change reminders: due 6 months after the last one, listed from 2 weeks before */
 function jobDate(j){var m=String(j.when||j.ts||'').match(/(\d+)\/(\d+)\/(\d{4})/);return m?new Date(+m[3],+m[1]-1,+m[2]):null}

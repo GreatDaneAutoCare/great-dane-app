@@ -325,3 +325,15 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--btn-edge:#8C857D}}
 :root[data-theme="dark"]{--btn-edge:#8C857D}
 .recest[hidden],#recEst[hidden]{display:none!important}
+
+/* new job */
+.newjob{width:100%;margin:10px 0 4px}
+.nsvc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:4px}
+.nchip{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:600 .85rem var(--body)!important;cursor:pointer;line-height:1.2}
+.nchip:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.nchip input{flex:none}
+#vNew .opt{font-weight:400;color:var(--muted)}
+#vNew input[type=text],#vNew input[type=tel],#vNew input[type=date],#vNew select,#vNew textarea{width:100%;box-sizing:border-box}
+#vNew .nrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vNew .tick{display:flex!important;align-items:center;gap:10px;margin-top:12px!important;font-weight:600}
+#vNew .acts .pri{width:100%}
