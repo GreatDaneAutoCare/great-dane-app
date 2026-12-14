@@ -17,6 +17,14 @@ header{border-bottom:4px solid var(--accent);padding-bottom:12px;margin-bottom:1
 h1{font-family:var(--display);font-weight:900;font-size:26px;line-height:1.1;margin:0}
 h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
 .m{color:var(--muted);font-size:13px}
+.dep{background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.dep.paid{border-color:var(--g)}.dep.paid b{color:var(--g)}
+.dep .big{font-size:26px;font-weight:700}
+[hidden]{display:none!important}.dep a{color:var(--accent);font-weight:700}
+#dGpay{margin-top:14px}#dGpay:empty{display:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:14px 0 4px}.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
+#dCard{margin-top:10px;min-height:90px}
+.lock{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:460px){.grid{grid-template-columns:1fr}}
@@ -109,6 +117,7 @@ function draw(){
   var h='';
   if(REC)h+='<h2 style="margin-top:0;font-size:20px;letter-spacing:0;text-transform:none;color:var(--fg)">Recommended work from your inspection</h2><p class="m" style="margin:0 0 10px">'+(signed?'Here is what you approved.':'Check the items you would like done, then sign below. Nothing is done or billed without your approval.')+'</p>';
   if(signed)h+='<div class="ok"><b>'+(REC?'Approved. Thank you!':'Signed. Thank you!')+'</b><div>Signed by '+esc(sg.name)+' on '+esc(when(sg.at))+'.'+(REC&&sg.approved?' Approved: '+esc(sg.approved.join(', '))+' ('+money(sg.total)+').':'')+(choiceText(sg)?' '+esc(choiceText(sg)):'')+'</div><div class="m" style="margin-top:6px">Old parts: '+esc(sg.parts||'')+(sg.pay?' · Payment: '+esc(sg.pay):'')+(sg.other?' · Also may approve work: '+esc(sg.other):'')+'</div><div class="m">You can come back to this link any time to see your estimate.</div></div>';
+  if(signed&&E.deposit>0)h+=depBox();
   h+='<div class="sum"><div class="sumd"><div class="k">Service scheduled for</div><div class="big">'+esc(prettyDate(E.when)||'To be scheduled')+'</div><div class="m">'+(j.loc?'At '+esc(j.loc)+'. ':'')+'We come to you. This is also the proposed completion date.</div></div>'+
      '<div class="sumt"><div class="k">'+(REC?(signed?'Approved total':'Total for checked items'):'Estimated total')+'</div><div class="big" id="totTop">'+money(REC&&signed&&sg.approved?sg.total:E.total)+'</div></div></div>';
   h+='<div class="m" style="margin-top:12px">Estimate'+(j.no?' #'+esc(j.no):'')+' · '+esc(when(E.created))+'</div>';
@@ -138,6 +147,46 @@ function draw(){
   if(!signed)h+=form();
   $('app').innerHTML=h;
   if(!signed)wire();
+  if(signed&&E.deposit>0&&!E.depPaid&&E.card)setupDep();
+}
+/* Parts deposit: when the parts cost over $200, the customer pays for them here after signing. The amount is set by the shop's server. */
+var SQ=null,DCARD=null,DGPAY=null,DPAYING=false,DKEY='';
+function depBox(){var p=E.depPaid,ph=(E.shop||{}).phone||'';
+  if(p)return '<div class="dep paid"><b>Parts deposit paid. Thank you!</b><div>'+money(p.amt)+(p.card?' on '+esc(p.card):'')+(p.at?' on '+esc(when(p.at)):'')+'. It comes off your final bill.</div>'+(p.receipt&&/^https:\/\//.test(p.receipt)?'<div class="m" style="margin-top:6px"><a href="'+esc(p.receipt)+'" target="_blank" rel="noopener">Square receipt</a></div>':'')+'</div>';
+  var h='<div class="dep" id="dep"><div class="k">Parts deposit</div><div class="big">'+money(E.deposit)+'</div>'+
+    '<p class="m" style="margin:6px 0 0">The parts for this job cost over $200, so we ask for the parts cost up front. We order your parts once it is paid, and it comes off your final bill.</p>';
+  if(E.card)h+='<div id="dGpay"></div><div class="or" id="dOr" hidden>or pay with card</div><div id="dCard"></div><button type="button" class="pri" id="dGo" disabled>Loading secure card form...</button><div class="err" id="dErr" role="alert"></div><div class="lock">🔒 Card details go straight to Square, our payment processor. We never see your card number.</div>';
+  else h+='<p class="m" style="margin:10px 0 0">We will text you how to pay the deposit. Questions? Text us at <span class="nw">'+esc(ph)+'</span>.</p>';
+  return h+'</div>'}
+function dKey(){var a=new Uint8Array(12);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach(function(x,i){a[i]=Math.random()*256});DKEY=[].map.call(a,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function sqLoad(sandbox){return new Promise(function(ok,no){if(window.Square)return ok();var s=document.createElement('script');
+  s.src=sandbox?'https://sandbox.web.squarecdn.com/v1/square.js':'https://web.squarecdn.com/v1/square.js';s.onload=function(){window.Square?ok():no(new Error('x'))};s.onerror=function(){no(new Error('x'))};document.head.appendChild(s)})}
+function isDark(){return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches}
+async function setupDep(){
+  dKey();var ph=(E.shop||{}).phone||'',go=$('dGo');
+  go.addEventListener('click',function(){depPay(DCARD)});
+  try{await sqLoad(E.card.sandbox);SQ=SQ||window.Square.payments(E.card.app,E.card.loc)}
+  catch(e){go.textContent='Card form did not load';$('dErr').textContent='The secure card form did not load. Check your connection and reload this page, or text us at '+ph+'.';return}
+  var st=isDark()?{'.input-container':{borderColor:'#38342F',borderRadius:'10px'},'.input-container.is-focus':{borderColor:'#F0642A'},input:{backgroundColor:'#141414',color:'#F3F0EC'},'input::placeholder':{color:'#A8A199'},'.message-text':{color:'#A8A199'},'.message-icon':{color:'#A8A199'}}
+    :{'.input-container':{borderColor:'#D9D4CE',borderRadius:'10px'},'.input-container.is-focus':{borderColor:'#CE460B'}};
+  try{try{DCARD=await SQ.card({style:st})}catch(e){DCARD=await SQ.card()}await DCARD.attach('#dCard');go.disabled=false;go.textContent='Pay '+money(E.deposit)+' deposit'}
+  catch(e){go.textContent='Card form did not load';$('dErr').textContent='The secure card form did not load. Please reload this page.';return}
+  try{var req=SQ.paymentRequest({countryCode:'US',currencyCode:'USD',total:{amount:Number(E.deposit).toFixed(2),label:'Parts deposit'}});
+    var gp=await SQ.googlePay(req);await gp.attach('#dGpay',{buttonColor:isDark()?'white':'black',buttonSizeMode:'fill',buttonType:'pay'});DGPAY=gp;$('dOr').hidden=false;
+    $('dGpay').addEventListener('click',function(e){e.preventDefault();depPay(DGPAY,true)})}catch(e){if($('dGpay'))$('dGpay').innerHTML=''}
+}
+async function depPay(method,wallet){
+  if(DPAYING||!method)return;var b=$('dGo'),err=$('dErr');err.textContent='';DPAYING=true;b.disabled=true;b.textContent='Processing...';
+  try{
+    var tr=await method.tokenize();
+    if(tr.status!=='OK'){var m=(tr.errors&&tr.errors[0]&&tr.errors[0].message)||'';throw new Error(wallet?'':(m?m+'.':'Please check your card details.'))}
+    var vt='';if(!wallet){try{var v=await SQ.verifyBuyer(tr.token,{amount:Number(E.deposit).toFixed(2),currencyCode:'USD',intent:'CHARGE',billingContact:{givenName:String((E.job||{}).name||'').split(' ')[0]}});vt=(v&&v.token)||''}catch(e){}}
+    var r=await call('depPay',[TOKEN,{src:tr.token,vt:vt,amt:E.deposit,key:DKEY}]);
+    E.depPaid={amt:r.amt,card:r.card,receipt:r.receipt,at:new Date().toISOString()};DCARD&&DCARD.destroy&&DCARD.destroy().catch(function(){});draw();window.scrollTo(0,0)
+  }catch(e){
+    DPAYING=false;dKey();b.disabled=false;b.textContent='Pay '+money(E.deposit)+' deposit';
+    if(/just updated/i.test(e.message||'')){call('estGet',[TOKEN]).then(function(r){E=r;draw();if($('dErr'))$('dErr').textContent=e.message}).catch(function(){err.textContent=e.message});return}
+    if(e.message)err.textContent=e.message}
 }
 function calc(L){var s=0,f=0;L.forEach(function(l){s+=l.a;f+=l.bf||0});s=Math.round(s*100)/100;var x=E.taxIncluded?0:Math.round(s*Number(E.taxRate||0))/100;return {s:s,f:f,x:x,t:Math.round((s+f+x)*100)/100}}
 function selTotal(){if(E.kind!=='rec')return E.total;var L=[];document.querySelectorAll('.rk').forEach(function(c){if(c.checked)L.push(E.lines[+c.dataset.i])});return calc(L)}
@@ -154,6 +203,7 @@ function form(){
     '<label class="opt"><input type="radio" name="ch" value="A"><span>I request a written estimate.</span></label>'+
     '<label class="opt"><input type="radio" name="ch" value="B"><span>I do not request a written estimate as long as the repair costs do not exceed <span class="cap">$<input id="fCap" type="number" inputmode="decimal" min="1" step="1" value="'+Math.ceil(E.total)+'" aria-label="Most the repair may cost"></span>. The shop may not exceed this amount without my written or oral approval.</span></label>'+
     '<label class="opt"><input type="radio" name="ch" value="C"><span>I do not request a written estimate.</span></label></div></div>'}
+  if(E.deposit>0)h+='<p class="m" style="margin:16px 0 0"><b>Parts deposit:</b> the parts for this job cost over $200, so after you sign we ask for a '+money(E.deposit)+' parts deposit by card. It comes off your final bill.</p>';
   h+='<h2>Approve</h2><label class="f" for="fName">Type your full name to sign</label><input id="fName" type="text" autocomplete="name" autocapitalize="words">';
   h+='<label class="chk"><input type="checkbox" id="fAgree"><span>'+(E.kind==='rec'?'I approve the checked work above':'I approve the work and estimate above')+' and agree to sign electronically. My electronic signature counts the same as signing on paper.</span></label>';
   h+='<div class="err" id="err" role="alert"></div><button type="button" class="pri" id="go">Approve</button>';
@@ -178,7 +228,7 @@ function submit(){
 /* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */
 var RF=false,NEWE=null;
 function touched(){return inked||!!($('fName')&&$('fName').value.trim())}
-function refresh(){if(RF||!E||TOKEN.length<10||document.visibilityState!=='visible'||($('go')&&$('go').disabled))return;RF=true;
+function refresh(){if(DPAYING||DCARD&&E.status==='signed'&&!E.depPaid||RF||!E||TOKEN.length<10||document.visibilityState!=='visible'||($('go')&&$('go').disabled))return;RF=true;
   call('estGet',[TOKEN]).then(function(r){RF=false;if(!r||(r.status===E.status&&r.created===E.created&&r.total===E.total))return;
     if(r.status==='signed'||E.status==='signed'||!touched()){var y=window.scrollY;E=r;draw();window.scrollTo(0,y)}else showUpd(r)}).catch(function(){RF=false})}
 function showUpd(r){NEWE=r;if($('upd'))return;var b=document.createElement('div');b.id='upd';b.className='upd';b.setAttribute('role','status');

@@ -7,6 +7,7 @@ var CAL_SYNC = true;  // put each appointment on your Google Calendar (true / fa
 var BOOK_LINK = 'https://greatdaneautocare.github.io/great-dane-app/book.html';  // your booking page (used in reminder and check-in texts)
 var REVIEW_LINK = 'https://g.page/r/CUjOTGPrQJV-EBM/review';  // paste your Google review link here, between the quotes
 var SQUARE_APP_ID = 'sq0idp-nLA-zZFRONoEx-NBAsV1NA';  // Square Application ID (starts with sq0idp-; sandbox ones start with sandbox-sq0idb-). Turns on card payments right on the invoice page.
+var DEPOSIT_OVER = 200;  // when the parts on an estimate cost more than this, the customer pays a parts deposit right after approving (0 = never)
 var TIP_CHOICES = [10, 15, 20];  // tip buttons on the invoice page, in percent ([] = no tip buttons)
 var FDACS_REG = '';  // your FDACS motor vehicle repair registration number (like MV12345), shown on invoices
 var GUARANTEE = '3 months or 2,500 miles, whichever comes first, labor only';  // printed on estimates and invoices
@@ -484,8 +485,8 @@ function doPost(e) {
       try { out = { ok: true, result: go.apply(null, req.args || []) }; } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
     }
-    if (fn === 'estGet' || fn === 'estSign' || fn === 'invGet' || fn === 'invPay') {  // the customer's estimate and invoice pages: need only their secret link
-      var PUB = { estGet: estGet, estSign: estSign, invGet: invGet, invPay: invPay };
+    if (fn === 'estGet' || fn === 'estSign' || fn === 'depPay' || fn === 'invGet' || fn === 'invPay') {  // the customer's estimate and invoice pages: need only their secret link
+      var PUB = { estGet: estGet, estSign: estSign, depPay: depPay, invGet: invGet, invPay: invPay };
       var pl = LockService.getScriptLock(); pl.waitLock(20000);
       try { out = { ok: true, result: PUB[fn].apply(null, req.args || []) }; } catch (err) { out = { ok: false, error: String(err && err.message || err) }; } finally { pl.releaseLock(); }
       return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -911,11 +912,14 @@ function estMap_() {
   var s = ss_().getSheetByName('Estimates'), out = {};
   if (!s || s.getLastRow() < 2) return out;
   var n = s.getLastRow() - 1, ab = s.getRange(2, 1, n, 2).getValues(), ef = s.getRange(2, 5, n, 2).getValues();  // skip column D (the full estimate)
+  var hi = s.getLastColumn() >= 9 ? s.getRange(2, 8, n, 2).getValues() : [];
   ab.forEach(function (x, i) {
     var r = [x[0], x[1], '', '', ef[i][0], ef[i][1]];
     if (!r[0]) return;
     var sig = {}; try { sig = JSON.parse(String(r[5] || '{}')); } catch (e) {}
-    out[String(r[0])] = { url: estUrl_(String(r[1])), status: String(r[4] || ''), at: sig.at || '', choice: sig.choice || '', name: sig.name || '', approved: sig.approved || null, total: sig.total || '' };
+    var dp = null; try { dp = hi[i] && hi[i][0] ? JSON.parse(String(hi[i][0])) : null; } catch (e) {}
+    out[String(r[0])] = { url: estUrl_(String(r[1])), status: String(r[4] || ''), at: sig.at || '', choice: sig.choice || '', name: sig.name || '', approved: sig.approved || null, total: sig.total || '',
+      dep: hi[i] ? Number(hi[i][1]) || 0 : 0, depPaid: dp ? dp.amt : 0 };
   });
   return out;
 }
@@ -932,6 +936,7 @@ function invMap_() {
 }
 function money_(n) { return '$' + (Math.round(Number(n || 0) * 100) / 100).toFixed(2); }
 function esc_(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function partsCost_(parts) { return Math.round((parts || []).reduce(function (a, p) { var n = parseFloat(String(p.pr == null ? '' : p.pr).replace(/[^0-9.]/g, '')); return a + (isFinite(n) ? n : 0); }, 0) * 100) / 100; }
 function cleanLine_(n) { return String(n || '').replace(/\s+-\s+(?:Starting at\s+)?\$\d+(\.\d+)?/i, '').trim(); }
 // Everything a Florida estimate or invoice needs, read from the job, its quote, parts and appointment.
 // The customer's recommended work from the inspection, and which of it they approved on the recommendations estimate.
@@ -992,12 +997,15 @@ function makeEstimate(row, ts, kind) {
       return o; }),
     batteries: d.batteries, fee: d.fee, taxIncluded: d.taxIncluded, taxRate: d.taxRate, tax: d.tax, sub: d.sub, total: d.total, when: d.when, guarantee: d.guarantee, estCharge: d.estCharge, rate: d.rate,
     notes: kind ? d.notes : [], report: kind ? d.report : '', created: new Date().toISOString() };
+  // Parts deposit: the parts cost (rounded up to the dollar) when it is over DEPOSIT_OVER. Paid on the estimate page after signing.
+  var pc = partsCost_(d.parts) || Math.round(d.lines.reduce(function (t, l) { return t + (l.par > 0 ? l.par : 0); }, 0) * 100) / 100;  // receipt or store prices, else the parts share of the quote
+  if (!kind && DEPOSIT_OVER > 0 && pc > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(pc), Math.floor(d.total));
   var s = estSheet_(), r = findIns_(s, key), token, status = 'sent', sig = '';
   if (r) {
     var cur = s.getRange(r, 1, 1, 6).getValues()[0], old = {};
     token = String(cur[1]); try { old = JSON.parse(String(cur[3] || '{}')); } catch (e) {}
-    var same = JSON.stringify(old.lines) === JSON.stringify(snap.lines) && old.total === snap.total;
-    if (same && String(cur[4]) === 'signed') return { url: estUrl_(token), status: 'signed' };
+    var same = JSON.stringify(old.lines) === JSON.stringify(snap.lines) && old.total === snap.total;  // a deposit change alone never asks for a new signature
+    if (same && String(cur[4]) === 'signed') return { url: estUrl_(token), status: 'signed', dep: old.deposit || 0 };
     if (same) snap.created = old.created || snap.created;
     if (String(cur[4]) === 'signed') {  // keep the signed version on record, then ask for a new signature
       status = 'changed';
@@ -1011,7 +1019,9 @@ function makeEstimate(row, ts, kind) {
   }
   s.getRange(r, 1, 1, 2).setNumberFormat('@').setValues([[key, token]]);
   s.getRange(r, 3, 1, 4).setValues([[new Date(), JSON.stringify(snap), status, sig]]);
-  return { url: estUrl_(token), status: status };
+  if (s.getRange(1, 8).getValue() !== 'Deposit paid') s.getRange(1, 8, 1, 2).setValues([['Deposit paid', 'Deposit due']]);
+  s.getRange(r, 9).setValue(snap.deposit || '');
+  return { url: estUrl_(token), status: status, dep: snap.deposit || 0 };
 }
 function estFind_(token) {
   token = String(token || '').replace(/[^A-Za-z0-9]/g, '');
@@ -1023,12 +1033,59 @@ function estFind_(token) {
   throw new Error('This estimate link is not valid or has been replaced. Ask Great Dane Auto Care for a new link.');
 }
 function estGet(token) {
-  var f = estFind_(token), v = f.s.getRange(f.r, 1, 1, 6).getValues()[0], snap = JSON.parse(String(v[3] || '{}')), sig = {};
+  var f = estFind_(token), w = Math.max(f.s.getLastColumn(), 6), v = f.s.getRange(f.r, 1, 1, w).getValues()[0], snap = JSON.parse(String(v[3] || '{}')), sig = {};
   try { sig = JSON.parse(String(v[5] || '{}')); } catch (e) {}
   delete sig.file;
   snap.status = String(v[4] || 'sent') === 'signed' ? 'signed' : 'open';
   snap.signed = snap.status === 'signed' ? sig : null;
+  var dp = null; try { dp = v[7] ? JSON.parse(String(v[7])) : null; } catch (e) {}
+  snap.depPaid = dp ? { amt: dp.amt, at: dp.at, card: dp.card || '', receipt: dp.receipt || '' } : null;
+  if (snap.deposit > 0 && !dp && cardReady_()) snap.card = { app: SQUARE_APP_ID, loc: String(PropertiesService.getScriptProperties().getProperty('SQUARE_LOCATION') || '').trim(), sandbox: /^sandbox-/.test(SQUARE_APP_ID) };
   return snap;
+}
+// The parts deposit, paid by card on the estimate page right after the customer signs. The amount comes from the saved estimate.
+function depPay(token, d) {
+  d = d || {};
+  var f = estFind_(token), w = Math.max(f.s.getLastColumn(), 8), v = f.s.getRange(f.r, 1, 1, w).getValues()[0], snap = JSON.parse(String(v[3] || '{}'));
+  if (v[7]) { var was = JSON.parse(String(v[7])); return { amt: was.amt, card: was.card || '', receipt: was.receipt || '', already: true }; }
+  if (!(snap.deposit > 0)) throw new Error('This estimate does not need a deposit.');
+  if (String(v[4]) !== 'signed') throw new Error('Please approve the estimate first.');
+  if (!cardReady_()) throw new Error('Card payments are not set up yet. Text ' + SHOP.phone + ' and we will sort out the deposit.');
+  var cents = Math.round(Number(snap.deposit) * 100);
+  if (d.amt != null && Math.round(Number(d.amt) * 100) !== cents) throw new Error('This estimate was just updated. Please check the new deposit.');
+  var pay = sqCharge_({ src: d.src, vt: d.vt, key: d.key, cents: cents, tag: 'd' + String(v[1]), ref: String((snap.job || {}).no || ''), note: 'Parts deposit, job #' + ((snap.job || {}).no || '') + ' - ' + ((snap.job || {}).name || '') });
+  var rec = { id: pay.id, at: new Date().toISOString(), amt: cents / 100, card: pay.card, receipt: pay.receipt };
+  f.s.getRange(f.r, 8).setValue(JSON.stringify(rec));
+  SpreadsheetApp.flush();
+  var nm = (snap.job || {}).name || 'A customer';
+  try { appendMsg_(String(v[0]), { k: 'note', t: rec.at, x: 'Parts deposit paid: ' + money_(rec.amt) + (rec.card ? ' (' + rec.card + ')' : '') + '.', id: 'dep-' + pay.id }); } catch (e) {}
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Deposit paid: ' + nm + ' ' + money_(rec.amt), nm + ' paid the ' + money_(rec.amt) + ' parts deposit for job #' + ((snap.job || {}).no || '') + '. You can order the parts.\nhttps://greatdaneautocare.github.io/great-dane-app/'); } catch (e) {}
+  return { amt: rec.amt, card: rec.card, receipt: rec.receipt };
+}
+// One card charge through Square. Throws a customer-friendly message when the card is declined.
+function sqCharge_(o) {
+  var cache = CacheService.getScriptCache(), ck = 'payfail_' + o.tag, fails = Number(cache.get(ck) || 0);
+  if (fails >= 8) throw new Error('Too many tries. Please wait an hour, or text ' + SHOP.phone + '.');
+  var ok = /^[A-Za-z0-9:_\-]{10,600}$/, src = String(o.src || ''), vt = String(o.vt || '');
+  if (!ok.test(src)) throw new Error('Your card details did not come through. Please try again.');
+  var key = String(o.key || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+  if (key.length < 16) key = Utilities.getUuid().replace(/-/g, '');
+  var p = PropertiesService.getScriptProperties(), sq = sq_(), loc = String(p.getProperty('SQUARE_LOCATION') || '').trim();
+  var body = { source_id: src, idempotency_key: (o.tag + key).slice(0, 45), amount_money: { amount: o.cents, currency: 'USD' }, location_id: loc, autocomplete: true,
+    reference_id: String(o.ref || '').slice(0, 40), note: String(o.note || '').slice(0, 500) };
+  if (vt && ok.test(vt)) body.verification_token = vt;
+  var res = UrlFetchApp.fetch(sq.host + '/v2/payments', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + sq.token, 'Square-Version': '2024-10-17' }, payload: JSON.stringify(body) });
+  var j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  var pay = j.payment;
+  if (!pay || !/^(COMPLETED|APPROVED)$/.test(String(pay.status))) {
+    cache.put(ck, String(fails + 1), 3600);
+    var er = (j.errors && j.errors[0]) || {};
+    throw new Error(DECLINE_[er.code] || (res.getResponseCode() >= 500 ? 'Square had a problem. Please try again in a minute.' : 'The payment did not go through' + (er.detail ? ' (' + er.detail + ')' : '') + '. Please try again or use another card.'));
+  }
+  var cd = (pay.card_details && pay.card_details.card) || {};
+  return { id: pay.id, receipt: String(pay.receipt_url || ''),
+    card: [cd.card_brand ? String(cd.card_brand).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : '', cd.last_4 ? 'ending ' + cd.last_4 : ''].join(' ').trim() };
 }
 function estSign(token, d) {
   var f = estFind_(token), v = f.s.getRange(f.r, 1, 1, 6).getValues()[0], snap = JSON.parse(String(v[3] || '{}'));
@@ -1051,7 +1108,7 @@ function estSign(token, d) {
     if (['A', 'B', 'C'].indexOf(choice) < 0) throw new Error('Please check one of the statements in the box.');
     if (choice === 'B') { cap = Number(String(d.cap || '').replace(/[^0-9.]/g, '')); if (!(cap > 0)) throw new Error('Please enter the dollar amount the repair may not go over.'); }
   }
-  var pay = ['Card or pay link', 'Cash', 'Other'].indexOf(String(d.pay)) >= 0 ? String(d.pay) : 'Card or pay link';  // no longer asked; card is the default
+  var pay = ['Card', 'Card or pay link', 'Cash', 'Other'].indexOf(String(d.pay)) >= 0 ? String(d.pay) : 'Card';
   var parts = ['Return them to me', 'Save them for my inspection', 'Dispose of them'].indexOf(String(d.parts)) >= 0 ? String(d.parts) : 'Dispose of them';
   // The typed name plus the agree box is the electronic signature. An older page may still send a drawn one; keep it if so.
   var sigData = String(d.sig || ''), file = '';
@@ -1110,7 +1167,8 @@ function makeInvoice(row, ts, o) {
     ['Multi-point vehicle inspection' + (d.report ? ' with photo report' : ''), 'Fluid top-off', 'Tire pressure check and fill'].map(function (n) { return '<tr><td>' + esc_(n) + '</td><td>Service</td><td class="r">1</td><td class="r">$0.00</td><td class="r">$0.00</td></tr>'; }).join('');
   if (d.fee) rows += '<tr><td>Florida lead-acid battery fee (s. 403.7185, F.S.)</td><td>Fee</td><td class="r">' + d.batteries + '</td><td class="r">$1.50</td><td class="r">' + money_(d.fee) + '</td></tr>';
   if (adj) rows += '<tr><td>' + (adj < 0 ? 'Discount' : 'Additional approved work') + '</td><td></td><td></td><td></td><td class="r">' + money_(adj) + '</td></tr>';
-  var paid = o.paid ? 'Paid ' + money_(amt) + (o.method ? ' by ' + esc_(o.method) : '') : 'Balance due: ' + money_(amt);
+  var dep = depPaid_(ts), due = Math.round((amt - dep) * 100) / 100;  // a parts deposit already paid comes off what is due
+  var paid = o.paid ? 'Paid ' + money_(amt) + (o.method ? ' by ' + esc_(o.method) : '') : 'Balance due: ' + money_(due);
   var html = '<html><head><style>body{font-family:Arial,sans-serif;font-size:10pt;color:#141414;margin:28px}h1{font-size:18pt;margin:0}' +
     '.top{border-bottom:3px solid #CE460B;padding-bottom:8px;margin-bottom:12px}.m{color:#555;font-size:9pt}table{width:100%;border-collapse:collapse;margin-top:10px}' +
     'th{background:#eee;text-align:left;font-size:8.5pt;padding:5px}td{border-bottom:1px solid #ccc;padding:5px;font-size:9.5pt}.r{text-align:right}.ind{padding-left:18px;color:#444}.tot td{font-weight:bold;border:0}.box{border:1px solid #bbb;padding:8px;margin-top:10px}</style></head><body>' +
@@ -1119,7 +1177,7 @@ function makeInvoice(row, ts, o) {
     '<table><tr><td><b>Customer:</b> ' + esc_(d.job.name) + '<br>' + esc_(d.job.phone) + '<br>' + esc_(d.job.loc) + '</td><td><b>Vehicle:</b> ' + esc_([d.veh.year, d.veh.make, d.veh.model].join(' ')) + '<br>VIN: ' + esc_(d.veh.vin || '-') + '<br>Odometer: ' + esc_(odo || '-') + ' &middot; License plate: ' + esc_(o.tag || d.veh.tag || '-') + '</td></tr></table>' +
     '<div class="box"><b>Work performed:</b> ' + esc_(d.lines.map(function (l) { return l.n; }).join('; ')) + '. A multi-point inspection was completed' + (d.report ? ' and the report was sent to you' : '') + '.</div>' +
     '<table><tr><th>Description of work, parts and labor</th><th>Type</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr>' + rows + '</table>' +
-    '<table class="tot"><tr><td class="r">Subtotal</td><td class="r" style="width:110px">' + money_(d.sub + d.fee + adj) + '</td></tr><tr><td class="r">Sales tax' + (d.taxIncluded ? '' : ' (' + d.taxRate + '%)') + '</td><td class="r">' + (d.taxIncluded ? 'Included in prices' : money_(d.tax)) + '</td></tr><tr><td class="r">TOTAL</td><td class="r">' + money_(amt) + '</td></tr><tr><td class="r">' + paid + '</td><td></td></tr></table>' +
+    '<table class="tot"><tr><td class="r">Subtotal</td><td class="r" style="width:110px">' + money_(d.sub + d.fee + adj) + '</td></tr><tr><td class="r">Sales tax' + (d.taxIncluded ? '' : ' (' + d.taxRate + '%)') + '</td><td class="r">' + (d.taxIncluded ? 'Included in prices' : money_(d.tax)) + '</td></tr><tr><td class="r">TOTAL</td><td class="r">' + money_(amt) + '</td></tr>' + (dep > 0 ? '<tr><td class="r">Parts deposit paid</td><td class="r">-' + money_(dep) + '</td></tr>' : '') + '<tr><td class="r">' + paid + '</td><td></td></tr></table>' +
     '<div class="box"><b>Parts:</b> All replacement parts installed are new. No used, rebuilt or reconditioned parts were installed.<br>' +
     '<b>Guarantee:</b> ' + esc_(GUARANTEE) + '.<br>' +
     '<b>Labor rate:</b> ' + money_(LABOR_RATE) + ' per hour.<br>' +
@@ -1140,7 +1198,7 @@ function makeInvoice(row, ts, o) {
   if (s.getRange(1, 7).getValue() !== 'Pay code') s.getRange(1, 7, 1, 3).setValues([['Pay code', 'Invoice page', 'Paid online']]);
   var pc = String(s.getRange(r, 7).getValue() || '');
   if (!/^[A-Za-z0-9]{10,}$/.test(pc)) { pc = code_(10); s.getRange(r, 7).setNumberFormat('@').setValue(pc); }
-  s.getRange(r, 8).setValue(JSON.stringify({ html: body, amt: amt, paid: !!o.paid, method: o.method || '', pay: o.pay || '', no: d.job.no, name: d.job.name, ts: String(ts), made: new Date().toISOString() }));
+  s.getRange(r, 8).setValue(JSON.stringify({ html: body, amt: due, total: amt, dep: dep, paid: !!o.paid, method: o.method || '', pay: o.pay || '', no: d.job.no, name: d.job.name, ts: String(ts), made: new Date().toISOString() }));
   var pdfUrl = url;
   try { pdfUrl = shortUrl_(url); } catch (e) {}
   return { amt: amt, url: invUrl_(pc), pdf: pdfUrl, key: String(o.key || '') };
@@ -1150,6 +1208,11 @@ function makeInvoice(row, ts, o) {
 // The page loads Square's card form; the card number goes straight to Square, which gives the page a one-time token.
 // invPay charges that token for the invoice total (set here, never by the page) plus the tip the customer picked.
 function invUrl_(code) { return LINK_BASE + 'i?' + code; }
+function depPaid_(ts) {  // parts deposit already paid on this job's estimate
+  var s = ss_().getSheetByName('Estimates'); if (!s || s.getLastColumn() < 8) return 0;
+  var r = findIns_(s, String(ts)); if (!r) return 0;
+  try { var v = String(s.getRange(r, 8).getValue() || ''); return v ? Number(JSON.parse(v).amt) || 0 : 0; } catch (e) { return 0; }
+}
 function cardReady_() { var p = PropertiesService.getScriptProperties(); return !!(SQUARE_APP_ID && String(p.getProperty('SQUARE_TOKEN') || '').trim() && String(p.getProperty('SQUARE_LOCATION') || '').trim()); }
 function invFind_(code) {
   code = String(code || '').replace(/[^A-Za-z0-9]/g, '');
@@ -1230,7 +1293,7 @@ function invPay(code, d) {
     card: [cd.card_brand ? String(cd.card_brand).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : '', cd.last_4 ? 'ending ' + cd.last_4 : ''].join(' ').trim(),
     receipt: String(pay.receipt_url || '') };
   f.s.getRange(f.r, 9).setValue(JSON.stringify(rec));
-  try { if (cell && (cell.getValue() === '' || cell.getValue() == null)) cell.setValue(rec.total); } catch (e) {}
+  try { if (cell && (cell.getValue() === '' || cell.getValue() == null)) cell.setValue(Math.round((rec.total + (Number(m.dep) || 0)) * 100) / 100); } catch (e) {}
   SpreadsheetApp.flush();
   try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Paid: ' + (m.name || '') + ' $' + rec.total.toFixed(2), (m.name || 'A customer') + ' paid invoice #' + (m.no || '') + ' on the invoice page: $' + rec.amt.toFixed(2) + (rec.tip ? ' + $' + rec.tip.toFixed(2) + ' tip' : '') + ' = $' + rec.total.toFixed(2) + (rec.card ? ' (' + rec.card + ')' : '') + '. It is marked Paid in your Job Board.\nhttps://greatdaneautocare.github.io/great-dane-app/'); } catch (e) {}
   return { total: rec.total, tip: rec.tip, receipt: rec.receipt, card: rec.card };

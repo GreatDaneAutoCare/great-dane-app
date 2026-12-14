@@ -294,7 +294,9 @@ function amt(){var a=$('pAmt').value;return a!==''?Number(a):(J.override!==''&&J
 function renderPay(){
   $('pDone').checked=!!J.done;var hp=J.paid!==''&&J.paid!=null;$('pPaid').checked=hp;$('pAmt').dataset.man=hp?'1':'';$('pAmt').dataset.sync='';$('pAmt').value=hp?J.paid:(J.override!==''&&J.override!=null?J.override:(Number(J.quote)||''));$('pParts').value=J.parts===''||J.parts==null?'':J.parts;payLinks();payProfit();payVis()}
 /* One text at the end: the inspection report, the invoice and the pay link together. */
-function billText(){var tot=amt();return 'Hi '+first(J.name)+', all done on your '+(ymm(J)||'vehicle')+'. Thanks for choosing Great Dane Auto Care!'+(J.report?'\nInspection report: '+J.report:'')+'\nTotal: '+money(tot)+(invPage()?'\nInvoice and payment: '+invUrl():(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):''))}
+function billText(){var tot=amt();return 'Hi '+first(J.name)+', all done on your '+(ymm(J)||'vehicle')+'. Thanks for choosing Great Dane Auto Care!'+(J.report?'\nInspection report: '+J.report:'')+'\nTotal: '+money(tot)+(depPaid()?'\nParts deposit paid: '+money(depPaid())+'\nBalance due: '+money(tot-depPaid()):'')+(invPage()?'\nInvoice and payment: '+invUrl():(invUrl()?'\nInvoice: '+invUrl():'')+((payUrl()||CFG.square)?'\nPay by card: '+(payUrl()||CFG.square):''))}
+function depDue(){var e=J&&J.est;return e&&Number(e.dep)>0?Number(e.dep):0}
+function depPaid(){var e=J&&J.est;return e&&Number(e.depPaid)>0?Number(e.depPaid):0}
 function invPage(){var u=invUrl();return /\/i\?[A-Za-z0-9]{10,}$/.test(u)&&!$('pPaid').checked?u:''}
 function reviewText(){return 'Thanks again, '+first(J.name)+'! If you were happy with the service, a quick review would mean a lot:'+(CFG.review?' '+CFG.review:'')}
 /* The invoice is a PDF, so it is remade whenever anything on it changes: amount, quote lines, parts, odometer, plate, pay link, paid or how they paid. */
@@ -335,11 +337,12 @@ async function openJob(j){
    so the button never sends you to a tab whose button sends you back. */
 function partsReady(){if(!XREADY)return false;if(num(J.parts)>0||(X.rec&&X.rec.length))return true;
   try{return xSnapshot().filter(function(o){return String(o.n||'').trim()}).every(function(o){return o.pr!==''&&o.pr!=null})}catch(e){return true}}
-function quotedStep(){if(J.report)return 'work';if(TAB==='i')return 'insp';return partsReady()?'insp':'parts'}
+function quotedStep(){if(J.report)return 'work';if(depDue()&&!depPaid()&&!(num(J.parts)>0))return 'dep';if(TAB==='i')return 'insp';return partsReady()?'insp':'parts'}
 function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=false;
   if(s==='quoted'){var qs=quotedStep(),Q3={parts:['Get the parts','Prices and stores are on the Parts tab. Snap the receipt when you buy them.','Open parts','x'],
       insp:['Do the inspection','Mark every item, then make the report and text it. Skipping it? Check Work done on the Pay tab.','Open inspection','i'],
-      work:['Finish the job','When the work is done, mark it done to bill the customer.','Mark work done','']}[qs];
+      work:['Finish the job','When the work is done, mark it done to bill the customer.','Mark work done',''],
+      dep:['Wait for the parts deposit',(J.est&&J.est.status==='signed'?'Signed. ':'Not signed yet. ')+'Parts are over $200, so the customer pays '+money(depDue())+' on the estimate page before you buy them.','Open parts','x']}[qs];
     $('nextT').textContent=Q3[0];$('nextS').textContent=Q3[1];$('nextBtn').textContent=Q3[2];$('nextBtn').hidden=!!Q3[3]&&TAB===Q3[3];return}
   var map={new:['Price the quote and text it','Prices fill in from your price list. Check them, then tap Text the quote.','Go to quote'],
     quoted:['Get the parts, then do the job','Parts are listed for you. Do the inspection while you work.','Open parts'],
@@ -354,7 +357,7 @@ function renderNext(){if(!J)return;var s=stage(J),box=$('nextBox');box.hidden=fa
   $('nextT').textContent=m[0];$('nextS').textContent=m[1];$('nextBtn').textContent=lab;$('nextBtn').hidden=hide}
 $('nextBtn').addEventListener('click',function(){var s=stage(J);
   if(s==='new'){if(TAB==='q'){nextSend('qSms')}else{tab('q');$('qLines').scrollIntoView({behavior:'smooth',block:'start'})}}
-  else if(s==='quoted'){var qs=quotedStep();if(qs==='parts')tab('x');else if(qs==='insp')tab('i');else{tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}}
+  else if(s==='quoted'){var qs=quotedStep();if(qs==='parts'||qs==='dep')tab('x');else if(qs==='insp')tab('i');else{tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}}
   else if(s==='bill'){if(TAB==='p'){nextSend('pBill')}else tab('p')}
   else if(s==='finish'){tab('p');$('pDone').checked=true;$('pDone').dispatchEvent(new Event('change'))}
   else {tab('p');nextSend('pRev')}});
@@ -558,7 +561,7 @@ function quoteText(){
   var w=whenInfo(),ap=J.appt?apptInfo(J.appt):null,u=J.est&&J.est.url;
   var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(altLine()||(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?'));
   var names=Q.lines.filter(function(l){return String(l.n).trim()}).map(function(l){return '- '+cleanN(l.n)}).join('\n');
-  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')}
+  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u?'\nReview and sign: '+u:'')+(u&&depDue()?'\nThe parts on this one run over $200, so after you sign the page asks for a parts deposit. It comes off your final bill.':'')}
 /* ---------- other times to offer when the customer's time doesn't work ---------- */
 /* Q.alt holds up to two times ('2026-12-09T10:00'); they are saved with the quote, so they are there when the customer replies. */
 function altList(){return (Q.alt||[]).map(apptInfo).filter(Boolean)}
@@ -601,7 +604,8 @@ function estDraw(){var e=J&&J.est,s=$('qEstS'),a=$('qEstL');$('qEst').classList.
   a.hidden=false;a.href=e.url;
   if(e.status==='signed'){var c=e.choice==='A'?'asked for a written estimate':e.choice==='B'?'set a not-to-exceed limit':e.choice==='C'?'declined a written estimate':'';
     s.textContent='\u2713 Estimate signed by '+(e.name||'the customer')+(e.at?' on '+new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+(c?' ('+c+')':'')+'.'}
-  else s.textContent=e.status==='changed'?'Quote changed after signing. The customer needs to sign again. The link in the quote text stays the same.':'Estimate link is in the quote text. Not signed yet.'}
+  if(e.status==='signed'&&depDue())s.textContent+=depPaid()?' Parts deposit paid: '+money(depPaid())+'.':' Parts deposit of '+money(depDue())+' not paid yet.';
+  if(e.status!=='signed')s.textContent=e.status==='changed'?'Quote changed after signing. The customer needs to sign again. The link in the quote text stays the same.':'Estimate link is in the quote text. Not signed yet.'}
 function qMsgAuto(){if(!$('qMsg').dataset.edited){$('qMsg').value=quoteText()}$('qSms').href=sms(J.phone,$('qMsg').value)}
 function qDraw(){
   Q.lines.forEach(function(l){var c=cleanN(l.n);if(c!==l.n&&c)l.n=c});
