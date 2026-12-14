@@ -468,7 +468,7 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, svcSchedule: svcSchedule, makeInvoice: makeInvoice, saveAddr: saveAddr };
 }
 
 // ---------- While you're in there: add-on suggestions for a quote ----------
@@ -515,6 +515,52 @@ function aiSuggest(row, ts, o) {
     catch (e) { var fb = addonRules_(jobs, have); fb.err = String(e.message || e); return fb; }
   }
   return addonRules_(jobs, have);
+}
+// ---------- Service schedule for the job's vehicle ----------
+// Returns the maintenance items with their mileage and time intervals. The app works out what is due from the miles and the vehicle's age.
+var GENERIC_SCHEDULE = [
+  ['Oil and filter change', 5000, 6, 'Synthetic. Follow the oil-life monitor if the vehicle has one.'],
+  ['Tire rotation', 7500, 6, ''], ['Cabin air filter', 15000, 12, 'Sooner in Florida pollen season.'],
+  ['Engine air filter', 30000, 36, ''], ['Brake fluid flush', 0, 36, 'By time, not miles.'],
+  ['Wiper blades', 0, 12, 'Florida sun wears them fast.'], ['Battery test', 0, 12, 'Florida heat shortens battery life to 3 to 4 years.'],
+  ['Automatic transmission fluid', 60000, 0, 'Many makers say lifetime. Check the manual.'],
+  ['Coolant flush', 100000, 60, ''], ['Spark plugs (iridium)', 100000, 0, 'Older copper plugs: 30,000 miles.'],
+  ['Serpentine (drive) belt', 90000, 0, 'Replace sooner if cracked.'],
+  ['Timing belt (if equipped)', 100000, 84, 'Only belt engines. Most chain engines have no interval.']
+];
+function svcSchedule(row, ts, o) {
+  o = o || {};
+  var sh = jobsSheet_(); guard_(sh, row, ts);
+  var c = cols_(sh), v = sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0], g = function (k) { return c[k] ? v[c[k] - 1] : ''; };
+  var veh = [g('year'), g('make'), g('model')].join(' ').trim(), vin = String(g('vin') || '').trim();
+  var gen = { src: 'list', veh: veh, tip: 'General schedule. Check the owner\'s manual for this vehicle.', items: GENERIC_SCHEDULE.map(function (r) { return { n: r[0], mi: r[1], mo: r[2], note: r[3] }; }) };
+  var key = String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY') || '').trim();
+  if (!key) return gen;
+  if (!veh && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(vin)) { gen.tip = 'Add the vehicle (year, make, model or VIN) for its own schedule. ' + gen.tip; return gen; }
+  var ck = 'sch_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, veh + '|' + vin)), cache = CacheService.getScriptCache();
+  var hit = !o.fresh && cache.get(ck); if (hit) return JSON.parse(hit);
+  var sys = 'You are a master ASE-certified technician. Give the manufacturer\'s recommended maintenance schedule for this exact vehicle (US market), ' +
+    'identified by year, make, model and VIN (decode the engine from the VIN if you can). Use the normal schedule; mention the severe schedule in a note when it differs, ' +
+    'since the car is in hot, humid Florida. If the vehicle uses an oil-life or maintenance-minder system, give the typical equivalent interval and say so in the note. ' +
+    'Include fluids, filters, spark plugs, belts (timing belt only if this engine has one), brake fluid, coolant, transmission, differential/transfer case if equipped, valve adjustment if specified. ' +
+    'At most 16 items. If you are not confident about an interval, say so in its note. ' +
+    'Answer with JSON only: {"engine":"engine name and size","tip":"one short sentence for the mechanic, e.g. interference engine or a known issue at common mileages; empty if none",' +
+    '"items":[{"n":"service name","mi":interval in miles as a number or 0 if by time only,"mo":interval in months as a number or 0 if by miles only,"note":"short note or empty"}]}';
+  try {
+    var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({ model: AI_MODEL, max_tokens: 2000, system: sys, messages: [{ role: 'user', content: JSON.stringify({ vehicle: veh || 'unknown', vin: vin }) }] }) });
+    var code = res.getResponseCode(), j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    if (code !== 200) throw new Error(code === 401 ? 'the AI key was not accepted' : 'the AI did not answer (' + code + ')');
+    var txt = ((j.content || []).filter(function (b) { return b.type === 'text'; })[0] || {}).text || '', m = txt.match(/\{[\s\S]*\}/), out = JSON.parse(m ? m[0] : '{}');
+    var items = (Array.isArray(out.items) ? out.items : []).map(function (it) {
+      return { n: String(it.n || '').slice(0, 80), mi: Math.max(0, Math.round(Number(it.mi) || 0)), mo: Math.max(0, Math.round(Number(it.mo) || 0)), note: String(it.note || '').slice(0, 200) };
+    }).filter(function (it) { return it.n && (it.mi || it.mo); }).slice(0, 16);
+    if (!items.length) throw new Error('the AI answer could not be read');
+    var r = { src: 'ai', veh: veh, engine: String(out.engine || '').slice(0, 80), tip: String(out.tip || '').slice(0, 240), items: items };
+    cache.put(ck, JSON.stringify(r), 21600);
+    return r;
+  } catch (e) { gen.err = String(e.message || e); return gen; }
 }
 function addonRules_(jobs, have) {
   var seen = {}, items = [];

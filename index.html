@@ -487,6 +487,11 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 .aoi .lv{display:inline-block;font:700 .62rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;margin-bottom:4px;background:var(--line);color:var(--fg)}
 .aoi .lv.do{background:#FFE5CC;color:#7A2E00}.aoi .lv.check{background:#DCE9F7;color:#1B3F66}
 .aoi button{flex:none}.aotip{margin:8px 0 0;font-size:.85rem;border-left:3px solid var(--accent);padding-left:8px}
+.scmi{display:flex;align-items:center;gap:10px;margin-top:10px}.scmi label{font-size:.85rem;color:var(--muted);white-space:nowrap}.scmi input{flex:1;min-width:0}
+#scMsg:empty{display:none}#scMsg{margin:8px 0 0}
+.sch{font:700 .7rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
+.aoi .lv.over{background:#F8D7D5;color:#8A1C17}.aoi .lv.soon{background:#DCE9F7;color:#1B3F66}.aoi .lv.later{background:var(--line);color:var(--fg)}
+.aoi .lv.due{background:#FFE5CC;color:#7A2E00}
 
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
@@ -558,6 +563,9 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="ao" id="aoBox"><div class="aoh"><div><b>While you're in there</b><small id="aoSub">Parts and checks that go with this job</small></div><button type="button" id="aoGo" class="btn sm">Suggest</button></div>
       <p class="hint" id="aoMsg" role="status"></p><div id="aoList"></div></div>
+    <div class="ao" id="scBox"><div class="aoh"><div><b>Service schedule</b><small id="scSub">What is due for this vehicle</small></div><button type="button" id="scGo" class="btn sm">Check</button></div>
+      <div class="scmi"><label for="scMi">Miles now</label><input id="scMi" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 43000"></div>
+      <p class="hint" id="scMsg" role="status"></p><div id="scList"></div></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
     <input id="qCost" type="hidden"><textarea id="qMsg" hidden></textarea>
     <div class="qtot prof"><span>Profit after tax, parts and Square fee</span><b id="qProf"></b></div>
@@ -1399,6 +1407,7 @@ function priceFor(name){var t=toks(name),best=null,bs=0;
     var all=pt.every(function(w){return t.indexOf(w)>=0});if(all&&pt.length>bs){bs=pt.length;best=p}});
   return best}
 async function loadQuote(){
+  SC=null;SCJ=null;$('scList').innerHTML='';$('scMsg').textContent='';$('scGo').textContent='Check';$('scMi').value=scGuess();$('scSub').textContent=CFG.ai?'AI lookup for this vehicle':'General schedule (AI is off)';
   AO=null;AOJ=null;$('aoList').innerHTML='';$('aoMsg').textContent='';$('aoGo').textContent='Suggest';$('aoSub').textContent=CFG.ai?'AI picks for this vehicle and job':'Parts and checks that go with this job';
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
@@ -1431,6 +1440,43 @@ $('aoGo').addEventListener('click',async function(){var b=this,jobs=aoJobs(),j0=
     $('aoMsg').textContent=r.err?'AI not available ('+r.err+'). Showing the built-in list.':r.src==='ai'?'From AI for this '+(ymm(J)||'vehicle')+'. Double-check before quoting.':'';aoDraw()}
   catch(e){if(J===j0)$('aoMsg').textContent='Could not get suggestions: '+errText(e)}
   finally{b.disabled=false;b.textContent=AO&&AOJ===J&&AO.src==='ai'?'Ask again':'Suggest'}});
+/* Service schedule: intervals for the vehicle (AI when set up, else a general list). What is due is worked out here from the miles and the vehicle's age. */
+var SC=null,SCJ=null;
+function scMiles(){var m=String($('scMi').value||'').replace(/[^0-9]/g,'');return m?Number(m):0}
+function scGuess(){var o=String((XREADY&&X&&X.odo)||'').replace(/[^0-9]/g,'');if(o)return o;
+  var m=String(J.notes||'').match(/(\d{1,3})[,.]?(\d{3})\s*(?:mi|miles)|(\d{2,3})\s*k\s*(?:mi|miles)?/i);return m?(m[3]?String(Number(m[3])*1000):m[1]+m[2]):''}
+function scStatus(it,mi,age){var r={k:'later',t:''},fmt=function(n){return Number(n).toLocaleString('en-US')};
+  var byMi=it.mi>0&&mi>0,next=byMi?Math.ceil((mi+1)/it.mi)*it.mi:0,prev=byMi?next-it.mi:0;
+  if(byMi){var left=next-mi;r.t='Next at '+fmt(next)+' mi ('+fmt(left)+' to go)';
+    if(left<=3000||(prev>0&&mi-prev<=3000))r.k='due';else if(prev>0&&it.mi>=30000){r.k='due';r.t='Was due at '+fmt(prev)+' mi if not done. '+r.t}else if(left<=15000)r.k='soon'}
+  if(it.mo>0&&age!=null){var am=age*12;if(am>=it.mo){if(!byMi||mi<it.mi){r.k='over';r.t=(r.t?r.t+'. ':'')+'Past the '+(it.mo%12?it.mo+'-month':it.mo/12+'-year')+' limit if never done'}
+      else if(r.k==='later')r.k='soon'}}
+  if(!r.t)r.t=it.mo?'Every '+(it.mo%12?it.mo+' months':(it.mo/12===1?'year':it.mo/12+' years')):'';
+  return r}
+function scDraw(){var box=$('scList');box.innerHTML='';if(!SC||SCJ!==J)return;
+  var mi=scMiles(),yr=Number(J.year)||0,age=yr>1980?Math.max(0,new Date().getFullYear()-yr):null;
+  if(SC.tip||SC.engine)box.appendChild(el('p','aotip',[SC.engine,SC.tip].filter(Boolean).join('. ')));
+  if(!mi)box.appendChild(el('p','hint','Enter the miles to see what is due.'));
+  var L={over:'Overdue by age',due:'Due now',soon:'Coming up',later:'Later'},G={over:[],due:[],soon:[],later:[]};
+  SC.items.forEach(function(it){var st=scStatus(it,mi,age);G[st.k].push([it,st])});
+  ['over','due','soon','later'].forEach(function(k){if(!G[k].length)return;box.appendChild(el('div','sch',L[k]+' ('+G[k].length+')'));
+    G[k].forEach(function(p){var it=p[0],st=p[1],r=el('div','aoi'),t=el('div','t');
+      var iv=[it.mi?Number(it.mi).toLocaleString('en-US')+' mi':'',it.mo?(it.mo%12?it.mo+' mo':(it.mo/12)+' yr'):''].filter(Boolean).join(' / ');
+      t.appendChild(el('i','lv '+k,L[k]));t.appendChild(el('b','',it.n));t.appendChild(el('span','','Every '+iv+(st.t?'. '+st.t:'')+'.'+(it.note?' '+it.note:'')));r.appendChild(t);
+      if(k!=='later'){var on=aoHave(it.n),b=el('button','btn sm',on?'Added':'+ Add');b.type='button';b.disabled=on;
+        b.addEventListener('click',function(){var pp=priceFor(it.n);
+          if(pp)Q.lines.push(pp.h>0?{n:pp.n,h:Number(pp.h),p:r2(pp.h*laborRate()),f:false}:{n:pp.n,p:pp.p,f:false});else Q.lines.push({n:it.n,p:'',f:false});
+          qReprice();qDraw();qAuto();scDraw();aoDraw();$('scMsg').textContent=pp?'Added '+pp.n+' from your price list.':'Added '+it.n+'. Not on your price list, so enter a price.'});
+        r.appendChild(b)}
+      box.appendChild(r)})});
+  box.appendChild(el('p','hint','Ask the customer what has been done. Due items assume it was never done or is unknown.'))}
+$('scMi').addEventListener('input',function(){if(SC&&SCJ===J)scDraw()});
+$('scGo').addEventListener('click',async function(){if(!$('scMi').value)$('scMi').value=scGuess();var b=this,j0=J,again=SC&&SCJ===J&&SC.src==='ai';b.disabled=true;b.textContent='Checking...';
+  $('scMsg').textContent=CFG.ai?'Looking up the schedule for this '+(ymm(J)||'vehicle')+'...':'';
+  try{var r=await gs('svcSchedule',[j0.row,j0.ts,{fresh:again}]);if(J!==j0)return;SC=r;SCJ=J;
+    $('scMsg').textContent=r.err?'AI not available ('+r.err+'). Showing a general schedule.':r.src==='ai'?'From AI for this '+(ymm(J)||'vehicle')+'. Check the owner’s manual before you quote a big item.':'';scDraw()}
+  catch(e){if(J===j0)$('scMsg').textContent='Could not get the schedule: '+errText(e)}
+  finally{b.disabled=false;b.textContent=SC&&SCJ===J&&SC.src==='ai'?'Ask again':'Check'}});
 $('qPart').addEventListener('click',function(){Q.lines.push({n:'Parts: ',p:'',f:false});qDraw()});
 $('qLab').addEventListener('click',function(){Q.lines.push({n:'Labor',p:'',f:false});qDraw()});
 $('qMsg').addEventListener('input',function(){this.dataset.edited='1';$('qSms').href=sms(J.phone,this.value)});

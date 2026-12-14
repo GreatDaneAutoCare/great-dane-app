@@ -55,6 +55,9 @@ shell='''<div class="app">
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="ao" id="aoBox"><div class="aoh"><div><b>While you're in there</b><small id="aoSub">Parts and checks that go with this job</small></div><button type="button" id="aoGo" class="btn sm">Suggest</button></div>
       <p class="hint" id="aoMsg" role="status"></p><div id="aoList"></div></div>
+    <div class="ao" id="scBox"><div class="aoh"><div><b>Service schedule</b><small id="scSub">What is due for this vehicle</small></div><button type="button" id="scGo" class="btn sm">Check</button></div>
+      <div class="scmi"><label for="scMi">Miles now</label><input id="scMi" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 43000"></div>
+      <p class="hint" id="scMsg" role="status"></p><div id="scList"></div></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
     <input id="qCost" type="hidden"><textarea id="qMsg" hidden></textarea>
     <div class="qtot prof"><span>Profit after tax, parts and Square fee</span><b id="qProf"></b></div>
