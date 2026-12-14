@@ -558,7 +558,7 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div class="meta" style="margin-top:12px">Quote lines</div>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
-    <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
+    <div class="acts"><button type="button" id="qCustom">+ Custom line</button><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="ao" id="aoBox"><div class="aoh"><div><b>While you're in there</b><small id="aoSub">Parts and checks that go with this job</small></div><button type="button" id="aoGo" class="btn sm">Suggest</button></div>
       <p class="hint" id="aoMsg" role="status"></p><div id="aoList"></div></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
@@ -1428,6 +1428,7 @@ async function loadQuote(){
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var it=priceFor(l.n);if(it){if(it.h>0){l.h=Number(it.h);l.p=r2(l.h*laborRate())}else l.p=Number(it.p);ch=true}}});qReprice();qDraw();if(ch)qAuto()}}
   catch(e){}
   if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
+$('qCustom').addEventListener('click',function(){Q.lines.push({n:'',p:'',f:false});qDraw();var ns=document.querySelectorAll('#qLines .qline input[type=text]'),n=ns[ns.length-1];if(n){n.focus();n.scrollIntoView({block:'center'})}});
 $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')return;var p=PRICES[+v];
   Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';qReprice();qDraw();qAuto()});
 /* While you're in there: add-on suggestions for the quote. Built-in list, or Claude when an AI key is set up. Prices come only from the price list. */

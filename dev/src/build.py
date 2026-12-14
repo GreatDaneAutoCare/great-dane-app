@@ -52,7 +52,7 @@ shell='''<div class="app">
     <div class="meta" style="margin-top:12px">Quote lines</div>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
-    <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
+    <div class="acts"><button type="button" id="qCustom">+ Custom line</button><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
     <div class="ao" id="aoBox"><div class="aoh"><div><b>While you're in there</b><small id="aoSub">Parts and checks that go with this job</small></div><button type="button" id="aoGo" class="btn sm">Suggest</button></div>
       <p class="hint" id="aoMsg" role="status"></p><div id="aoList"></div></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>

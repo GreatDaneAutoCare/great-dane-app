@@ -701,6 +701,7 @@ async function loadQuote(){
       var ch=false;Q.lines.forEach(function(l){if(l.p===''||l.p==null){var it=priceFor(l.n);if(it){if(it.h>0){l.h=Number(it.h);l.p=r2(l.h*laborRate())}else l.p=Number(it.p);ch=true}}});qReprice();qDraw();if(ch)qAuto()}}
   catch(e){}
   if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
+$('qCustom').addEventListener('click',function(){Q.lines.push({n:'',p:'',f:false});qDraw();var ns=document.querySelectorAll('#qLines .qline input[type=text]'),n=ns[ns.length-1];if(n){n.focus();n.scrollIntoView({block:'center'})}});
 $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')return;var p=PRICES[+v];
   Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';qReprice();qDraw();qAuto()});
 /* While you're in there: add-on suggestions for the quote. Built-in list, or Claude when an AI key is set up. Prices come only from the price list. */
