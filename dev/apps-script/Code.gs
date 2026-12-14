@@ -468,11 +468,83 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
+}
+
+// ---------- While you're in there: add-on suggestions for a quote ----------
+// Built-in list works with no setup. With an Anthropic API key in Script Properties (ANTHROPIC_KEY), Claude looks at
+// the exact vehicle, mileage and planned work instead. Suggestions never carry prices: the app prices them from the price list.
+var AI_MODEL = 'claude-sonnet-5-5';
+var ADDON_RULES = [
+  [/timing belt/i, [['Water pump', 'Driven by the timing belt on most engines. Same labor, so replace it now.', 'do'],
+    ['Timing belt tensioner and idler pulleys', 'Wear out with the belt. A failed pulley can destroy the new belt.', 'do'],
+    ['Camshaft and crankshaft seals', 'Already exposed. A leaking seal soaks the new belt in oil.', 'suggest'],
+    ['Serpentine (drive) belt', 'Comes off to reach the timing belt, so it costs only the part.', 'suggest'],
+    ['Thermostat', 'Coolant is drained anyway.', 'suggest'],
+    ['Coolant flush', 'Refill with fresh coolant after the water pump.', 'do']]],
+  [/timing chain/i, [['Timing chain guides and tensioner', 'Wear with the chain and cause the rattle.', 'do'], ['Water pump (if chain-driven)', 'Same teardown on many engines.', 'suggest'], ['Front cover and cam/crank seals', 'Already apart.', 'suggest'], ['Oil change', 'Fresh oil after chain work.', 'do']]],
+  [/water pump/i, [['Thermostat', 'Same drain and refill, small part.', 'suggest'], ['Coolant flush', 'Refill with fresh coolant.', 'do'], ['Serpentine (drive) belt', 'Often removed for the job.', 'check'], ['Radiator hoses', 'Check for soft or swollen hoses while the system is open.', 'check']]],
+  [/radiator/i, [['Thermostat', 'Coolant is drained anyway.', 'suggest'], ['Radiator hoses', 'Old hoses often fail soon after a new radiator.', 'suggest'], ['Coolant flush', 'Fresh coolant in the new radiator.', 'do'], ['Radiator cap', 'Cheap, and a weak cap causes overheating.', 'suggest']]],
+  [/brake pad|rotor/i, [['Brake fluid flush', 'Fluid absorbs water over time. Check it while you are on the brakes.', 'check'], ['Caliper slide pin service', 'Clean and grease so the new pads wear evenly.', 'do'], ['Brake hardware kit', 'New clips and springs stop squeaks.', 'suggest'], ['Rotors', 'Measure. Worn or warped rotors cause pulsing with new pads.', 'check']]],
+  [/spark plug|ignition coil/i, [['Ignition coils', 'Check boots and coils while they are out. Oil in the plug wells means a leaking valve cover or tube seals.', 'check'], ['Valve cover gasket', 'If the plug wells have oil, fix the leak now.', 'check'], ['Air filter', 'Quick check while under the hood.', 'check']]],
+  [/strut|coilover|shock/i, [['Strut mounts and bearings', 'Worn mounts clunk and wear the new struts.', 'suggest'], ['Sway bar links', 'Often disconnected for the job and worn on older cars.', 'check'], ['Wheel alignment', 'Needed after front strut replacement.', 'do']]],
+  [/tie rod|control arm|ball joint/i, [['Wheel alignment', 'Needed after steering or suspension parts.', 'do'], ['Sway bar links', 'Check while the suspension is apart.', 'check'], ['Inner and outer tie rods', 'Check the other end while you are there.', 'check']]],
+  [/wheel bearing|hub/i, [['Wheel alignment', 'Recommended if suspension bolts were loosened.', 'check'], ['Brake pads and rotors', 'Already apart, inspect them.', 'check']]],
+  [/valve cover/i, [['Spark plugs', 'Easy to reach with the cover off on many engines.', 'suggest'], ['Spark plug tube seals', 'Leak into the plug wells if left old.', 'do'], ['PCV valve', 'A stuck PCV pushes oil past gaskets.', 'suggest']]],
+  [/alternator/i, [['Battery test', 'A weak battery can wear out a new alternator.', 'do'], ['Serpentine (drive) belt', 'Comes off anyway.', 'suggest'], ['Belt tensioner', 'Check for noise or wobble.', 'check']]],
+  [/starter/i, [['Battery test', 'A weak battery can make a starter seem bad.', 'do'], ['Battery cable ends', 'Corroded cables cause slow cranking.', 'check']]],
+  [/serpentine|drive belt/i, [['Belt tensioner and idler pulleys', 'Worn pulleys squeal and wear the new belt.', 'check']]],
+  [/oil change/i, [['Engine air filter', 'Check it while under the hood.', 'check'], ['Cabin air filter', 'Often overdue.', 'check'], ['Wiper blades', 'Quick check.', 'check'], ['Tire rotation', 'Usually due with the oil.', 'suggest']]]
+];
+function aiReady_() { return !!String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY') || '').trim(); }
+function aiSuggest(row, ts, o) {
+  o = o || {}; var fresh = !!o.fresh;
+  var sh = jobsSheet_(); guard_(sh, row, ts);
+  var c = cols_(sh), v = sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0], g = function (k) { return c[k] ? v[c[k] - 1] : ''; };
+  var q = {}, x = {}; try { q = JSON.parse(getQuote(ts) || '{}'); } catch (e) {} try { x = JSON.parse(getParts(ts) || '{}'); } catch (e) {}
+  var jobs = (Array.isArray(o.jobs) && o.jobs.length ? o.jobs.map(function (n) { return { n: String(n || '').slice(0, 80) }; }).slice(0, 20) : (q.lines || [])).map(function (l) { return cleanLine_(l.n); }).filter(function (n) { return n && !/^(parts:?|labor|long distance)/i.test(n); });
+  if (!jobs.length) jobs = String(g('svc') || '').split(/,\s*(?=[A-Z])/).map(cleanLine_).filter(String);
+  if (!jobs.length) throw new Error('Add a service to the quote first.');
+  var have = jobs.join(' | ').toLowerCase(), veh = [g('year'), g('make'), g('model')].join(' ').trim();
+  var miles = String(x.odo || '').replace(/[^0-9]/g, '') || ((String(g('notes') || '').match(/([0-9]{2,3}[,.]?[0-9]{3}|[0-9]{2,3}k)\s*(mi|miles)?/i) || [])[0] || '');
+  var key = String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY') || '').trim();
+  if (key) {
+    var ck = 'ai_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, [veh, g('vin'), miles, have].join('|'))), cache = CacheService.getScriptCache();
+    var hit = !fresh && cache.get(ck); if (hit) return JSON.parse(hit);
+    try { var r = aiAsk_(key, { vehicle: veh || 'unknown', vin: String(g('vin') || ''), miles: miles || 'unknown', jobs: jobs, notes: String(g('notes') || '').slice(0, 400) }); cache.put(ck, JSON.stringify(r), 21600); return r; }
+    catch (e) { var fb = addonRules_(jobs, have); fb.err = String(e.message || e); return fb; }
+  }
+  return addonRules_(jobs, have);
+}
+function addonRules_(jobs, have) {
+  var seen = {}, items = [];
+  ADDON_RULES.forEach(function (r) { if (!jobs.some(function (j) { return r[0].test(j); })) return;
+    r[1].forEach(function (it) { var k = it[0].toLowerCase(); if (seen[k] || have.indexOf(k.split(' (')[0].replace(/s$/, '')) >= 0) return; seen[k] = 1; items.push({ n: it[0], why: it[1], lvl: it[2] }); }); });
+  return { src: 'list', tip: '', items: items.slice(0, 8) };
+}
+function aiAsk_(key, d) {
+  var sys = 'You are a master ASE-certified technician advising a one-person mobile mechanic in Florida (works in driveways, no lift). ' +
+    'Given a vehicle and the work already quoted, list what should be replaced or checked during the same job because the labor overlaps ' +
+    '("while you are in there"), plus well-known failures for this exact engine at this mileage that relate to the job. ' +
+    'Be specific to the engine (e.g. name it). Skip anything already quoted. Never give prices. At most 6 items, most important first. ' +
+    'Answer with JSON only, no prose, in this shape: {"tip":"one short sentence for the mechanic, e.g. interference engine or a known trap; empty if none",' +
+    '"items":[{"n":"short service name a customer understands","why":"one plain sentence for the customer","lvl":"do|suggest|check","h":extra labor hours beyond the main job as a number, 0 if it overlaps}]}. ' +
+    'lvl: do = should be done with this job, suggest = worth offering, check = inspect and replace only if worn. If the vehicle is unknown, give general advice.';
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ model: AI_MODEL, max_tokens: 1200, system: sys, messages: [{ role: 'user', content: JSON.stringify(d) }] }) });
+  var code = res.getResponseCode(), j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  if (code !== 200) throw new Error(code === 401 ? 'The AI key was not accepted.' : code === 429 || code === 529 ? 'The AI is busy. Try again in a minute.' : 'The AI did not answer (' + code + (j.error && j.error.message ? ': ' + String(j.error.message).slice(0, 120) : '') + ').');
+  var txt = ((j.content || []).filter(function (b) { return b.type === 'text'; })[0] || {}).text || '';
+  var m = txt.match(/\{[\s\S]*\}/), o = {}; try { o = JSON.parse(m ? m[0] : '{}'); } catch (e) { throw new Error('The AI answer could not be read. Try again.'); }
+  var items = (Array.isArray(o.items) ? o.items : []).map(function (it) {
+    return { n: String(it.n || '').slice(0, 80), why: String(it.why || '').slice(0, 220), lvl: ['do', 'suggest', 'check'].indexOf(it.lvl) >= 0 ? it.lvl : 'suggest', h: Math.max(0, Math.min(20, Number(it.h) || 0)) };
+  }).filter(function (it) { return it.n; }).slice(0, 6);
+  return { src: 'ai', tip: String(o.tip || '').slice(0, 240), items: items };
 }
 
 function getConfig() {
-  return { rate: LABOR_RATE, card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
+  return { rate: LABOR_RATE, ai: aiReady_(), card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
 }
 
 function doPost(e) {

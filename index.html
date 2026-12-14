@@ -479,6 +479,15 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 #vNew .tick{display:flex!important;align-items:center;gap:10px;margin-top:12px!important;font-weight:600}
 #vNew .acts .pri{width:100%}
 
+.ao{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.aoh{display:flex;justify-content:space-between;align-items:center;gap:10px}.aoh small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+#aoMsg:empty{display:none}#aoMsg{margin:8px 0 0}
+.aoi{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.aoi:first-child{margin-top:8px}
+.aoi .t{flex:1;min-width:0}.aoi .t b{display:block}.aoi .t span{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+.aoi .lv{display:inline-block;font:700 .62rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;margin-bottom:4px;background:var(--line);color:var(--fg)}
+.aoi .lv.do{background:#FFE5CC;color:#7A2E00}.aoi .lv.check{background:#DCE9F7;color:#1B3F66}
+.aoi button{flex:none}.aotip{margin:8px 0 0;font-size:.85rem;border-left:3px solid var(--accent);padding-left:8px}
+
 body{padding-top:max(12px,env(safe-area-inset-top,0px))}
 #setup{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px}
 #setup .box{width:min(100%,460px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
@@ -547,6 +556,8 @@ body{padding-top:max(12px,env(safe-area-inset-top,0px))}
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
     <div class="acts"><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
+    <div class="ao" id="aoBox"><div class="aoh"><div><b>While you're in there</b><small id="aoSub">Parts and checks that go with this job</small></div><button type="button" id="aoGo" class="btn sm">Suggest</button></div>
+      <p class="hint" id="aoMsg" role="status"></p><div id="aoList"></div></div>
     <div class="qtot tx" id="qTaxRow"><span id="qTaxL">Sales tax</span><b id="qTax"></b></div><div class="qtot"><span>Total</span><b id="qTot"></b></div>
     <input id="qCost" type="hidden"><textarea id="qMsg" hidden></textarea>
     <div class="qtot prof"><span>Profit after tax, parts and Square fee</span><b id="qProf"></b></div>
@@ -1388,6 +1399,7 @@ function priceFor(name){var t=toks(name),best=null,bs=0;
     var all=pt.every(function(w){return t.indexOf(w)>=0});if(all&&pt.length>bs){bs=pt.length;best=p}});
   return best}
 async function loadQuote(){
+  AO=null;AOJ=null;$('aoList').innerHTML='';$('aoMsg').textContent='';$('aoGo').textContent='Suggest';$('aoSub').textContent=CFG.ai?'AI picks for this vehicle and job':'Parts and checks that go with this job';
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
   try{var raw=await gs('getQuote',[J.ts]);if(J!==j0)return;
@@ -1398,6 +1410,27 @@ async function loadQuote(){
   if(J===j0){QREADY=true;if(TAB==='p')payLinks()}}
 $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')return;var p=PRICES[+v];
   Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});$('qPick').value='';qReprice();qDraw();qAuto()});
+/* While you're in there: add-on suggestions for the quote. Built-in list, or Claude when an AI key is set up. Prices come only from the price list. */
+var AO=null,AOJ=null;
+function aoJobs(){return Q.lines.map(function(l){return cleanN(l.n)}).filter(function(n){return n&&!/^(parts:?|labor|additional parts|long distance)/i.test(n)})}
+function aoHave(n){var t=toks(n);return Q.lines.some(function(l){var lt=toks(l.n);return t.length&&t.every(function(w){return lt.indexOf(w)>=0})})}
+function aoDraw(){var box=$('aoList');box.innerHTML='';if(!AO||AOJ!==J)return;
+  if(AO.tip){box.appendChild(el('p','aotip',AO.tip))}
+  AO.items.forEach(function(it){var r=el('div','aoi'),t=el('div','t'),lv=el('i','lv '+it.lvl,{do:'Do with this job',suggest:'Worth offering',check:'Check it'}[it.lvl]||'Worth offering');
+    t.appendChild(lv);t.appendChild(el('b','',it.n));t.appendChild(el('span','',it.why+(it.h>0?' About '+it.h+' hr extra.':'')));r.appendChild(t);
+    var on=aoHave(it.n),b=el('button','btn sm',on?'Added':'+ Add');b.type='button';b.disabled=on;
+    b.addEventListener('click',function(){var p=priceFor(it.n);
+      if(p)Q.lines.push(p.h>0?{n:p.n,h:Number(p.h),p:r2(p.h*laborRate()),f:false}:{n:p.n,p:p.p,f:false});
+      else Q.lines.push({n:it.n,p:'',f:false});
+      qReprice();qDraw();qAuto();aoDraw();$('aoMsg').textContent=p?'Added '+p.n+' from your price list.':'Added '+it.n+'. It is not on your price list, so enter a price on the quote.'});
+    r.appendChild(b);box.appendChild(r)});
+  if(!AO.items.length)box.appendChild(el('p','hint','Nothing extra for this job.'))}
+$('aoGo').addEventListener('click',async function(){var b=this,jobs=aoJobs(),j0=J;if(!jobs.length){$('aoMsg').textContent='Add a service to the quote first.';return}
+  var again=AO&&AOJ===J&&AO.src==='ai';b.disabled=true;b.textContent='Thinking...';$('aoMsg').textContent=CFG.ai?'Asking AI about this '+(ymm(J)||'vehicle')+'...':'';
+  try{var r=await gs('aiSuggest',[j0.row,j0.ts,{jobs:jobs,fresh:again}]);if(J!==j0)return;AO=r;AOJ=J;
+    $('aoMsg').textContent=r.err?'AI not available ('+r.err+'). Showing the built-in list.':r.src==='ai'?'From AI for this '+(ymm(J)||'vehicle')+'. Double-check before quoting.':'';aoDraw()}
+  catch(e){if(J===j0)$('aoMsg').textContent='Could not get suggestions: '+errText(e)}
+  finally{b.disabled=false;b.textContent=AO&&AOJ===J&&AO.src==='ai'?'Ask again':'Suggest'}});
 $('qPart').addEventListener('click',function(){Q.lines.push({n:'Parts: ',p:'',f:false});qDraw()});
 $('qLab').addEventListener('click',function(){Q.lines.push({n:'Labor',p:'',f:false});qDraw()});
 $('qMsg').addEventListener('input',function(){this.dataset.edited='1';$('qSms').href=sms(J.phone,this.value)});
