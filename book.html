@@ -94,6 +94,7 @@ h2{font:900 clamp(24px,4vw,32px)/1.15 var(--display);margin:0 0 18px}
 .bk legend i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font-size:15px;flex:none}
 .bk .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.chips .grp{grid-column:1/-1;margin:10px 0 0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.chips .grp:first-child{margin-top:0}
 .chip{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;cursor:pointer;line-height:1.25}
 .chip input{position:absolute;opacity:0;pointer-events:none}
 .chip::before{content:"";width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;flex:none;background:var(--bg)}
@@ -284,10 +285,14 @@ document.querySelectorAll('a.tel').forEach(function(a){a.addEventListener('click
 var FORM='https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/formResponse';
 var F={svc:'754025647',own:'1241392535',when:'63190930',name:'2072724160',phone:'405079324',addr:'110297425',there:'935682847',vin:'1877736890',ok:'718748116',notes:'1095309741'};
 /* [label shown, exact option text on the Google Form] */
-var SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement'],['Bulb','Bulb replacement'],['Spark plugs','Spark plug replacement'],['Belt','Belt replacement'],['Hose','Hose replacement'],['Something else / not sure','Something else / not sure']];
+var SVC=[['Maintenance',[['Synthetic oil change','Synthetic oil & filter change'],['Conventional oil change','Conventional oil & filter change'],['Tire rotation','Tire rotation'],['Engine air filter','Engine air filter replacement'],['Cabin air filter','Cabin air filter replacement'],['Wiper blades','Wiper blade replacement'],['Battery','Battery replacement'],['Bulb','Bulb replacement']]],
+  ['Brakes',[['Brake pads','Brake pad replacement'],['Brake pads and rotors','Brake pad and rotor replacement']]],
+  ['Engine',[['Spark plugs / ignition coils','Spark plug replacement'],['Serpentine belt','Belt replacement'],['Hose','Hose replacement'],['Starter','Starter replacement'],['Alternator','Alternator replacement'],['Water pump','Water pump replacement'],['Radiator','Radiator replacement'],['Valve cover gasket','Valve cover gasket replacement']]],
+  ['Suspension and steering',[['Struts','Strut replacement'],['Tie rods','Tie rod replacement'],['Sway bar links','Sway bar link replacement'],['Control arms','Control arm replacement'],['Ball joints','Ball joint replacement'],['Wheel bearing','Wheel bearing replacement'],['Coilovers','Coilover install']]],
+  ['Not sure?',[['Something else / not sure','Something else / not sure']]]];
 var OTHER='Something else / not sure';
 function $(id){return document.getElementById(id)}
-var box=$('svc');SVC.forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)});
+var box=$('svc');SVC.forEach(function(g){var h=document.createElement('p');h.className='grp';h.textContent=g[0];box.appendChild(h);g[1].forEach(function(s){var l=document.createElement('label');l.className='chip';var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));box.appendChild(l)})});
 box.addEventListener('change',function(e){if(e.target.value!==OTHER)return;var on=e.target.checked;$('othBox').hidden=!on;if(on)$('oth').focus()});
 /* day: tomorrow by default, nothing in the past */
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
