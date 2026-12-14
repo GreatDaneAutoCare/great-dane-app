@@ -336,6 +336,77 @@ function decodeVin(vin) {
 }
 
 
+// ---------- ARI Labor Guides (labor-guides.com) ----------
+// Labor time for one job on this vehicle. Needs LABOR_GUIDES_KEY in Script Properties (made in the ARI Labor app, API dashboard).
+// Each lookup uses ARI Labor credits; answers are kept for 6 hours so the same lookup is not paid twice.
+var LG_API = 'https://us-central1-labor-guides.cloudfunctions.net/publicApi/v1';
+function lgKey_() { return String(PropertiesService.getScriptProperties().getProperty('LABOR_GUIDES_KEY') || '').trim(); }
+function lgReady_() { return !!lgKey_(); }
+function lgCategory_(job) {
+  var t = String(job).toLowerCase(), m = [[/brake|rotor|caliper/, 'Brakes'], [/timing|water pump|valve cover|spark|coil|gasket|seal|engine|plenum|throttle|belt|pulley|tensioner/, 'Engine'],
+    [/radiator|thermostat|coolant|hose/, 'Cooling System'], [/strut|shock|coilover|sway|control arm|ball joint|bushing/, 'Suspension'], [/tie rod|steering|rack/, 'Steering'],
+    [/bearing|hub|axle|cv|differential|transfer/, 'Drivetrain'], [/starter|alternator|battery|bulb|light|electrical|sensor/, 'Electrical'],
+    [/transmission|clutch/, 'Transmission'], [/oil|filter|wiper|rotation|fluid|flush|tune/, 'Maintenance'], [/a\/c|ac |compressor|condenser|heater/, 'Heating and A/C']];
+  for (var i = 0; i < m.length; i++) if (m[i][0].test(t)) return m[i][1];
+  return 'General Repair';
+}
+function lgVehicle_(row) {
+  var sh = jobsSheet_(), c = cols_(sh), v = sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0], g = function (k) { return c[k] ? String(v[c[k] - 1] || '').trim() : ''; };
+  var out = { vehicleYear: Number(g('year')) || 0, vehicleMake: g('make'), vehicleModel: g('model'), vehicleType: 'Car' }, d = null, vin = g('vin').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (vin.length === 17) {
+    var cache = CacheService.getScriptCache(), hit = cache.get('vin_' + vin);
+    try { d = hit ? JSON.parse(hit) : decodeVin(vin); if (!hit) cache.put('vin_' + vin, JSON.stringify(d), 21600); } catch (e) { d = null; }
+  }
+  if (d) {
+    if (!out.vehicleYear) out.vehicleYear = Number(d.year) || 0; if (!out.vehicleMake) out.vehicleMake = d.make; if (!out.vehicleModel) out.vehicleModel = d.model;
+    var eng = [d.disp ? Number(d.disp).toFixed(1) + 'L' : '', d.cyl ? (Number(d.cyl) > 4 ? 'V' : 'I') + d.cyl : '', /yes/i.test(d.turbo) ? 'Turbo' : ''].filter(String).join(' ');
+    if (eng) out.vehicleEngine = eng; if (d.trim) out.vehicleTrim = d.trim; if (d.drive) out.vehicleDrivetrain = d.drive; if (d.trans) out.vehicleTransmission = d.trans; if (d.body) out.vehicleBodyStyle = d.body;
+    var b = String(d.body || '').toLowerCase();
+    out.vehicleType = /pickup/.test(b) ? 'Truck' : /sport utility|suv/.test(b) ? 'SUV' : /van/.test(b) ? 'Van' : 'Car';
+  }
+  if (!out.vehicleYear || !out.vehicleMake || !out.vehicleModel) throw new Error('Add the vehicle first (VIN, or year, make and model) so the guide knows what to look up.');
+  return out;
+}
+function laborLookup(row, ts, o) {
+  o = o || {}; var sh = jobsSheet_(); guard_(sh, row, ts);
+  var key = lgKey_(); if (!key) throw new Error('The labor guide is not connected yet. Add LABOR_GUIDES_KEY in Script Properties.');
+  var job = cleanLine_(o.job || '').slice(0, 120); if (!job) throw new Error('Name the job on this line first.');
+  var veh = lgVehicle_(row), miles = Number(String(o.miles || '').replace(/[^0-9]/g, '')) || 0;
+  var body = Object.assign({}, veh, { serviceCategory: lgCategory_(job), serviceName: job, serviceDescription: String(o.desc || ('Replace or repair: ' + job)).slice(0, 300), skillLevel: 'Professional' });
+  if (miles) body.vehicleMileage = miles;
+  var ck = 'lg_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(body))), cache = CacheService.getScriptCache(), hit = !o.fresh && cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var res = UrlFetchApp.fetch(LG_API + '/parts-and-labor', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': key }, payload: JSON.stringify(body) });
+  var code = res.getResponseCode(), j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  if (code === 401) throw new Error('The labor guide key was not accepted. Make a new key in the ARI Labor app and update LABOR_GUIDES_KEY.');
+  if (code === 402) throw new Error('Out of ARI Labor credits. Buy more in the ARI Labor app, then try again.');
+  if (code === 429) throw new Error('Too many lookups at once. Wait a minute and try again.');
+  if (code !== 200) throw new Error('The labor guide did not answer (' + code + (j.message ? ': ' + String(j.message).slice(0, 120) : '') + ').');
+  var out = lgParse_(j); out.veh = [veh.vehicleYear, veh.vehicleMake, veh.vehicleModel, veh.vehicleEngine || ''].join(' ').trim();
+  cache.put(ck, JSON.stringify(out), 21600);
+  return out;
+}
+// The answer's exact shape is not published, so find the labor time wherever it is.
+function lgParse_(j) {
+  var hits = [], notes = [], parts = [];
+  (function walk(x, path, d) {
+    if (d > 8 || x == null) return;
+    if (Array.isArray(x)) { x.forEach(function (y, i) { walk(y, path + '[' + i + ']', d + 1); }); return; }
+    if (typeof x === 'object') { Object.keys(x).forEach(function (k) {
+      var v = x[k], kp = path ? path + '.' + k : k;
+      if (/(labou?r|book|flat).*(hour|hrs|time)|^(hours|laborhours|estimatedhours|time_?hours)$/i.test(k) || (/^(time|hours|duration|estimate)$/i.test(k) && /labou?r/i.test(path))) {
+        var n = typeof v === 'number' ? v : (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*(h|hr|hrs|hours)?\s*$/i.test(v) ? parseFloat(v) : (v && typeof v === 'object' && !Array.isArray(v) ? Number(v.min != null && v.max != null ? (Number(v.min) + Number(v.max)) / 2 : v.value != null ? v.value : NaN) : NaN));
+        if (isFinite(n) && n > 0 && n < 60) hits.push({ k: kp, h: Math.round(n * 10) / 10, range: v && typeof v === 'object' && v.min != null ? [Number(v.min), Number(v.max)] : null });
+      }
+      if (/note|tip|summary|description/i.test(k) && typeof v === 'string' && v.length > 8 && notes.length < 3) notes.push(v.slice(0, 220));
+      if (/^(name|partname|part)$/i.test(k) && typeof v === 'string' && /part/i.test(path) && parts.length < 8) parts.push(v.slice(0, 80));
+      walk(v, kp, d + 1);
+    }); }
+  })(j, '', 0);
+  var best = hits.filter(function (h) { return !/min|max|low|high/i.test(h.k.split('.').pop()); })[0] || hits[0] || null;
+  return { hours: best ? best.h : null, range: best && best.range ? best.range : null, field: best ? best.k : '', notes: notes, parts: parts, raw: JSON.stringify(j).slice(0, 3000) };
+}
+
 function getMsgs(ts) { return blobGet_(msgSheet_(), ts); }
 
 function saveMsgs(ts, json) {
@@ -470,7 +541,7 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, laborLookup: laborLookup, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
 }
 
 // ---------- While you're in there: add-on suggestions for a quote ----------
@@ -546,7 +617,7 @@ function aiAsk_(key, d) {
 }
 
 function getConfig() {
-  return { rate: LABOR_RATE, ai: aiReady_(), card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
+  return { rate: LABOR_RATE, ai: aiReady_(), lg: lgReady_(), card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
 }
 
 function doPost(e) {

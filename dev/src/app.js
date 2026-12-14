@@ -653,7 +653,19 @@ function qHrRow(l,i,p){var w=el('div','qhr'),hi=el('input'),u=el('span','','hr')
   hi.addEventListener('input',function(){if(estLocked()){hi.value=hasH(l)?l.h:'';hi.disabled=true;say();return}var v=Number(hi.value);
     if(hi.value!==''&&(v>0||(l.opt&&v===0))){l.h=r2(v);delete l.man;qReprice();p.value=l.p===''||l.p==null?'':l.p}else{delete l.h;delete l.pc}
     say();qTouch(true);qAuto()});
-  w.appendChild(hi);w.appendChild(u);w.appendChild(sum);say();return w}
+  w.appendChild(hi);w.appendChild(u);w.appendChild(sum);say();
+  if(CFG.lg&&!estLocked()){var gb=el('button','lnk qg','ARI guide'),gr=el('div','qgr');gb.type='button';gr.hidden=true;
+    gb.addEventListener('click',async function(){var n=cleanN(l.n),j0=J;if(!n){gr.hidden=false;gr.textContent='Name the job first.';return}
+      gb.disabled=true;gb.textContent='Looking up...';gr.hidden=false;gr.textContent='';
+      try{var r=await gs('laborLookup',[j0.row,j0.ts,{job:n,miles:XREADY&&X?X.odo:''}]);if(J!==j0)return;
+        if(r.hours>0){gr.appendChild(el('b','','ARI guide: '+r.hours+' hr'+(r.range?' ('+r.range[0]+' to '+r.range[1]+')':'')));
+          var ub=el('button','btn sm','Use '+r.hours+' hr');ub.type='button';ub.addEventListener('click',function(){hi.value=String(r.hours);hi.dispatchEvent(new Event('input'));gr.hidden=true});gr.appendChild(ub);
+          if(l.opt)gr.appendChild(el('small','','That is the full job time. With the main job already apart it is often less.'))}
+        else gr.appendChild(el('span','','The guide answered but gave no labor time for this job. Try a clearer job name.'));
+        gr.appendChild(el('small','',(r.veh?'For '+r.veh+'. ':'')+((r.notes||[])[0]||'')))}
+      catch(e){if(J===j0)gr.textContent=errText(e)}finally{gb.disabled=false;gb.textContent='ARI guide'}});
+    w.appendChild(gb);w.appendChild(gr)}
+  return w}
 function qTouch(noRedraw){
   $('qTot').textContent=money(qCust())||'$0';var os=qOptSum();$('qOptRow').hidden=!(os>0);$('qOpt').textContent='+'+money(os);$('qTaxRow').hidden=!bTax();$('qTaxL').textContent='Sales tax ('+bTax()+'%)';$('qTax').textContent=money(qTax())||'$0';
   var miss=Q.lines.some(function(l){return l.p===''||l.p==null});
