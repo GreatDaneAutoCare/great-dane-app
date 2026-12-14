@@ -102,9 +102,8 @@ shell='''<div class="app">
     <div class="two"><div><label for="xWt">Oil weight (e.g. 0W-20)</label><input id="xWt" type="text" data-x="wt" autocomplete="off"></div><div><label for="xCap">Oil capacity (quarts)</label><input id="xCap" type="text" inputmode="decimal" data-x="cap" autocomplete="off"></div></div>
     <div class="acts"><a class="btn" id="xLook" target="_blank" rel="noopener">Look up oil weight and capacity</a></div>
     </div>
-    <div class="meta" style="margin-top:12px">Parts for this job</div>
+    <div class="meta" style="margin-top:12px">Shopping list</div>
     <div id="xRows"></div>
-    <div class="acts"><button type="button" id="xAddPart" class="btn">+ Add a part</button></div>
     <div id="xNotesW" hidden><label for="xNotes">Parts notes</label><textarea id="xNotes" data-x="notes" style="min-height:70px"></textarea></div>
     <div class="meta" style="margin-top:12px">Final parts cost</div>
     <div id="xSum" class="pcard"></div>
