@@ -479,7 +479,8 @@ function apiFns_() {
 var AI_MODEL = 'claude-sonnet-5-5';
 var ADDON_RULES = [
   [/timing belt/i, [['Water pump', 'Driven by the timing belt on most engines. Same labor, so replace it now.', 'do'],
-    ['Timing belt tensioner and idler pulleys', 'Wear out with the belt. A failed pulley can destroy the new belt.', 'do'],
+    ['Timing belt tensioner', 'Wears out with the belt. A weak tensioner lets the new belt slip or jump teeth.', 'do'],
+    ['Timing belt idler pulley', 'Its bearing wears with the belt. A seized pulley can shred the new belt.', 'do'],
     ['Camshaft and crankshaft seals', 'Already exposed. A leaking seal soaks the new belt in oil.', 'suggest'],
     ['Serpentine (drive) belt', 'Comes off to reach the timing belt, so it costs only the part.', 'suggest'],
     ['Thermostat', 'Coolant is drained anyway.', 'suggest'],
@@ -493,9 +494,9 @@ var ADDON_RULES = [
   [/tie rod|control arm|ball joint/i, [['Wheel alignment', 'Needed after steering or suspension parts.', 'do'], ['Sway bar links', 'Check while the suspension is apart.', 'check'], ['Inner and outer tie rods', 'Check the other end while you are there.', 'check']]],
   [/wheel bearing|hub/i, [['Wheel alignment', 'Recommended if suspension bolts were loosened.', 'check'], ['Brake pads and rotors', 'Already apart, inspect them.', 'check']]],
   [/valve cover/i, [['Spark plugs', 'Easy to reach with the cover off on many engines.', 'suggest'], ['Spark plug tube seals', 'Leak into the plug wells if left old.', 'do'], ['PCV valve', 'A stuck PCV pushes oil past gaskets.', 'suggest']]],
-  [/alternator/i, [['Battery test', 'A weak battery can wear out a new alternator.', 'do'], ['Serpentine (drive) belt', 'Comes off anyway.', 'suggest'], ['Belt tensioner', 'Check for noise or wobble.', 'check']]],
+  [/alternator/i, [['Battery test', 'A weak battery can wear out a new alternator.', 'do'], ['Serpentine (drive) belt', 'Comes off anyway.', 'suggest'], ['Drive belt tensioner', 'Check for noise or wobble.', 'check']]],
   [/starter/i, [['Battery test', 'A weak battery can make a starter seem bad.', 'do'], ['Battery cable ends', 'Corroded cables cause slow cranking.', 'check']]],
-  [/serpentine|drive belt/i, [['Belt tensioner and idler pulleys', 'Worn pulleys squeal and wear the new belt.', 'check']]],
+  [/serpentine|drive belt/i, [['Drive belt tensioner', 'A weak tensioner lets the new belt slip and squeal.', 'check'], ['Drive belt idler pulley', 'A worn bearing squeals and wears the new belt.', 'check']]],
   [/oil change/i, [['Engine air filter', 'Check it while under the hood.', 'check'], ['Cabin air filter', 'Often overdue.', 'check'], ['Wiper blades', 'Quick check.', 'check'], ['Tire rotation', 'Usually due with the oil.', 'suggest']]]
 ];
 function aiReady_() { return !!String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY') || '').trim(); }
@@ -528,7 +529,7 @@ function aiAsk_(key, d) {
   var sys = 'You are a master ASE-certified technician advising a one-person mobile mechanic in Florida (works in driveways, no lift). ' +
     'Given a vehicle and the work already quoted, list what should be replaced or checked during the same job because the labor overlaps ' +
     '("while you are in there"), plus well-known failures for this exact engine at this mileage that relate to the job. ' +
-    'Be specific to the engine (e.g. name it). Skip anything already quoted. Never give prices. At most 6 items, most important first. ' +
+    'Be specific to the engine (e.g. name it). List each part as its own item (for example the timing belt tensioner and the idler pulley separately; timing belt parts separate from drive belt parts). Skip anything already quoted. Never give prices. At most 6 items, most important first. ' +
     'Answer with JSON only, no prose, in this shape: {"tip":"one short sentence for the mechanic, e.g. interference engine or a known trap; empty if none",' +
     '"items":[{"n":"short service name a customer understands","why":"one plain sentence for the customer","lvl":"do|suggest|check","h":extra labor hours beyond the main job as a number, 0 if it overlaps}]}. ' +
     'lvl: do = should be done with this job, suggest = worth offering, check = inspect and replace only if worn. If the vehicle is unknown, give general advice.';
