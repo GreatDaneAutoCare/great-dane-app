@@ -65,6 +65,7 @@ function cols_(sh) {
   });
   c.own = hdr.indexOf('Do you have your own parts?') + 1; // optional column (0 if absent)
   c.there = 0; hdr.some(function (h, j) { if (/be there|be home/i.test(h)) { c.there = j + 1; return true; } return false; }); // optional: will they be there?
+  c.ok = 0; hdr.some(function (h, j) { if (/consent/i.test(h)) { c.ok = j + 1; return true; } return false; }); // OK to text them
   return c;
 }
 function col_(c, k) {  // a column the app writes to or needs for this action
@@ -87,7 +88,7 @@ function getJobs() {
       quote: g(r, 'quote'), texted: g(r, 'texted') === true, paid: g(r, 'paid'), parts: g(r, 'parts'), jnotes: String(g(r, 'jnotes') || ''),
       done: g(r, 'done') === true, override: g(r, 'override'), msg: String(g(r, 'msg') || ''), insp: String(g(r, 'insp') || ''),
       report: String(g(r, 'report') || ''), jobNo: String(g(r, 'jobNo') || ''),
-      own: c.own ? String(r[c.own - 1] || '') : '', there: c.there ? String(r[c.there - 1] || '') : ''
+      own: c.own ? String(r[c.own - 1] || '') : '', there: c.there ? String(r[c.there - 1] || '') : '', ok: c.ok ? String(r[c.ok - 1] || '') : ''
     });
   });
   var ap = apptMap_(), em = estMap_(), im = invMap_();
@@ -116,6 +117,7 @@ function saveJob(row, ts, f) {
   if ('paid' in f) sh.getRange(row, col_(c, 'paid')).setValue(num_(f.paid));
   if ('parts' in f) sh.getRange(row, col_(c, 'parts')).setValue(num_(f.parts));
   if ('jnotes' in f) sh.getRange(row, col_(c, 'jnotes')).setValue(String(f.jnotes || ''));
+  if (f.cust) custSave_(sh, c, row, f.cust);
   SpreadsheetApp.flush();
   return getJobs().filter(function (j) { return j.row === row; })[0];
 }
@@ -740,28 +742,48 @@ function setupAutomations() {
 var FORM_POST = 'https://docs.google.com/forms/d/e/1FAIpQLScjc7Fial55ahl8p72D_qWfoz2JVcx3E8aITBpUnvhQJrElpQ/formResponse';
 var FORM_ENTRY = { svc: '754025647', own: '1241392535', when: '63190930', name: '2072724160', phone: '405079324', addr: '110297425', there: '935682847', vin: '1877736890', ok: '718748116', notes: '1095309741' };
 var THERE_OPTS = { yes: "Yes, I'll be there", no: "No, I'll leave the car unlocked or the keys somewhere safe (tell us where below)" };
+// Customer details you fill in or fix later from the Job Board (Edit details on a job).
+function custSave_(sh, c, row, u) {
+  if ('name' in u) sh.getRange(row, col_(c, 'name')).setValue(String(u.name || '').replace(/\s+/g, ' ').trim() || 'New customer');
+  if ('phone' in u) { var d = String(u.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); sh.getRange(row, col_(c, 'phone')).setValue(d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(u.phone || '').trim() || 'Not given'); }
+  if ('loc' in u && c.loc) sh.getRange(row, c.loc).setValue(String(u.loc || '').trim() || 'To be confirmed');
+  if ('svc' in u && c.svc && Array.isArray(u.svc) && u.svc.length) sh.getRange(row, c.svc).setValue(u.svc.map(String).join(', '));
+  if (('vin' in u || 'ymm' in u) && c.vin) {
+    var vin = String(u.vin || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), ymm = String(u.ymm || '').replace(/\s+/g, ' ').trim();
+    var cur = String(sh.getRange(row, c.vin).getValue() || '');
+    var nv = vin.length === 17 ? vin : ymm ? ymm + ' (no VIN yet)' : cur;
+    if (nv !== cur) {  // the vehicle changed: clear year, make and model so they fill in again from the new VIN or text
+      sh.getRange(row, c.vin).setValue(nv);
+      ['year', 'make', 'model'].forEach(function (k) { if (c[k]) sh.getRange(row, c[k]).setValue(''); });
+    }
+  }
+  if ('ok' in u && c.ok) sh.getRange(row, c.ok).setValue(u.ok ? 'Yes' : 'No');
+  if ('there' in u && c.there) sh.getRange(row, c.there).setValue(THERE_OPTS[u.there] || '');
+}
 function addJob(d) {
   d = d || {};
   var svc = (Array.isArray(d.svc) ? d.svc : []).map(function (x) { return String(x).trim(); }).filter(Boolean);
   var name = String(d.name || '').replace(/\s+/g, ' ').trim(), ph = String(d.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   var vin = String(d.vin || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), ymm = String(d.ymm || '').replace(/\s+/g, ' ').trim();
-  if (!svc.length) throw new Error('Pick at least one service.');
-  if (name.length < 2) throw new Error('Enter the customer name.');
-  if (ph.length !== 10) throw new Error('Enter a 10-digit phone number.');
-  if (vin.length !== 17 && !ymm) throw new Error('Enter the VIN, or the year, make and model.');
-  if (d.ok !== true) throw new Error('Check the box once the customer has said it is OK to text them.');
+  // Nothing is required here: blanks get placeholders you can fill in later with Edit details.
+  var todo = [];
+  if (!svc.length) { svc = ['Something else / not sure']; todo.push('services'); }
+  if (!name) { name = 'New customer'; todo.push('name'); }
+  if (ph.length !== 10) todo.push('phone');
+  if (vin.length !== 17 && !ymm) todo.push('vehicle');
+  if (!String(d.addr || '').trim()) todo.push('address');
   var tz = ss_().getSpreadsheetTimeZone(), noTime = !/^\d{4}-\d{2}-\d{2}$/.test(String(d.day || ''));
   var dp = noTime ? Utilities.formatDate(new Date(Date.now() + 864e5), tz, 'yyyy-MM-dd').split('-') : String(d.day).split('-');
   var hr = /^\d{1,2}$/.test(String(d.hour)) && +d.hour >= 0 && +d.hour <= 23 ? +d.hour : 12;
-  var notes = [String(d.notes || '').trim(), noTime ? 'Time not set yet.' : (String(d.hour) === 'any' ? 'Any time works.' : ''), 'Added in the Job Board.'].filter(Boolean).join('\n');
+  var notes = [String(d.notes || '').trim(), noTime ? 'Time not set yet.' : (String(d.hour) === 'any' ? 'Any time works.' : ''), todo.length ? 'Still need: ' + todo.join(', ') + '.' : '', 'Added in the Job Board.'].filter(Boolean).join('\n');
   var pairs = svc.map(function (x) { return ['entry.' + FORM_ENTRY.svc, x]; }).concat([
     ['entry.' + FORM_ENTRY.own, d.own ? 'Yes' : 'No'],
     ['entry.' + FORM_ENTRY.when + '_year', dp[0]], ['entry.' + FORM_ENTRY.when + '_month', String(+dp[1])], ['entry.' + FORM_ENTRY.when + '_day', String(+dp[2])],
     ['entry.' + FORM_ENTRY.when + '_hour', ('0' + hr).slice(-2)], ['entry.' + FORM_ENTRY.when + '_minute', '00'],
-    ['entry.' + FORM_ENTRY.name, name], ['entry.' + FORM_ENTRY.phone, ph.slice(0, 3) + '-' + ph.slice(3, 6) + '-' + ph.slice(6)],
+    ['entry.' + FORM_ENTRY.name, name], ['entry.' + FORM_ENTRY.phone, ph.length === 10 ? ph.slice(0, 3) + '-' + ph.slice(3, 6) + '-' + ph.slice(6) : 'Not given'],
     ['entry.' + FORM_ENTRY.addr, String(d.addr || '').trim() || 'To be confirmed'],
-    ['entry.' + FORM_ENTRY.vin, vin.length === 17 ? vin : ymm + ' (no VIN yet)'],
-    ['entry.' + FORM_ENTRY.ok, 'Yes'], ['entry.' + FORM_ENTRY.notes, notes], ['fvv', '1'], ['pageHistory', '0']]);
+    ['entry.' + FORM_ENTRY.vin, vin.length === 17 ? vin : ymm ? ymm + ' (no VIN yet)' : 'Not given yet'],
+    ['entry.' + FORM_ENTRY.ok, d.ok === true ? 'Yes' : 'No'], ['entry.' + FORM_ENTRY.notes, notes], ['fvv', '1'], ['pageHistory', '0']]);
   if (THERE_OPTS[d.there]) pairs.push(['entry.' + FORM_ENTRY.there, THERE_OPTS[d.there]]);
   var body = pairs.map(function (p) { return encodeURIComponent(p[0]) + '=' + encodeURIComponent(p[1]); }).join('&');
   var before = lastJobRow_(jobsSheet_());
@@ -773,7 +795,7 @@ function addJob(d) {
     Utilities.sleep(1200); SpreadsheetApp.flush();
     var sh = jobsSheet_();
     if (lastJobRow_(sh) > before) {
-      var j = getJobs().filter(function (x) { return x.row > before && last10_(x.phone) === ph; })[0];
+      var j = getJobs().filter(function (x) { return x.row > before && (ph.length === 10 ? last10_(x.phone) === ph : x.name === name); })[0];
       if (j) return { ts: j.ts, jobNo: j.jobNo || '' };
     }
   }

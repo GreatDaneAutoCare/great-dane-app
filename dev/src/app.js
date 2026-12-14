@@ -373,16 +373,28 @@ var NW_SVC=[['Synthetic oil change','Synthetic oil & filter change'],['Conventio
   ['Struts','Strut replacement'],['Tie rods','Tie rod replacement'],['Sway bar links','Sway bar link replacement'],['Control arms','Control arm replacement'],['Ball joints','Ball joint replacement'],['Wheel bearing','Wheel bearing replacement'],['Coilovers','Coilover install'],['Something else','Something else / not sure']];
 (function(){var b=$('nwSvc');NW_SVC.forEach(function(s){var l=el('label','nchip');var i=document.createElement('input');i.type='checkbox';i.value=s[1];l.appendChild(i);l.appendChild(document.createTextNode(s[0]));b.appendChild(l)});
   var h=$('nwHour');for(var k=7;k<=19;k++){var o=document.createElement('option');o.value=k;o.textContent=(k%12||12)+':00 '+(k<12?'AM':'PM');h.appendChild(o)}})();
-function newOpen(){['nwName','nwPhone','nwVin','nwYmm','nwAddr','nwDay','nwNotes'].forEach(function(i){$(i).value=''});$('nwHour').value='any';$('nwThere').value='';$('nwOwn').checked=false;$('nwOk').checked=false;
-  [].forEach.call(document.querySelectorAll('#nwSvc input'),function(i){i.checked=false});$('nwMsg').textContent='';$('nwSave').disabled=false;show('new');setTimeout(function(){$('nwName').focus()},50)}
-$('bNew').addEventListener('click',newOpen);
-$('nwBack').addEventListener('click',function(){show('list');renderList()});
+var NW_EDIT=null;
+function newOpen(j){NW_EDIT=j||null;var ed=!!j;
+  ['nwName','nwPhone','nwVin','nwYmm','nwAddr','nwDay','nwNotes'].forEach(function(i){$(i).value=''});$('nwHour').value='any';$('nwThere').value='';$('nwOwn').checked=false;$('nwOk').checked=false;
+  [].forEach.call(document.querySelectorAll('#nwSvc input'),function(i){i.checked=false});$('nwMsg').textContent='';$('nwSave').disabled=false;
+  $('nwTitle').textContent=ed?'Edit details':'New job';$('nwSub').textContent=ed?(j.jobNo?'Job #'+j.jobNo:''):'Fill in what you have. Add the rest later.';
+  $('nwSave').textContent=ed?'Save details':'Add job';$('nwWhen').hidden=ed;$('nwExtra').hidden=ed;
+  if(ed){var ph=last10(j.phone);$('nwName').value=/^new customer$/i.test(j.name)?'':j.name;$('nwPhone').value=ph.length===10?ph.slice(0,3)+'-'+ph.slice(3,6)+'-'+ph.slice(6):'';
+    var v=String(j.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('nwVin').value=v.length===17?v:'';$('nwYmm').value=[j.year,j.make,j.model].join(' ').trim();
+    $('nwAddr').value=/^to be confirmed$/i.test(j.loc||'')?'':(j.loc||'');$('nwThere').value=/^yes/i.test(j.there||'')?'yes':/^no/i.test(j.there||'')?'no':'';$('nwOk').checked=/^yes/i.test(j.ok||'');
+    var have=String(j.svc||'');[].forEach.call(document.querySelectorAll('#nwSvc input'),function(i){i.checked=have.indexOf(i.value)>=0&&!(i.value==='Something else / not sure'&&/Still need:[^\n]*services/.test(j.notes||''))})}
+  show('new');setTimeout(function(){$('nwName').focus()},50)}
+$('bNew').addEventListener('click',function(){newOpen()});
+$('bEdit').addEventListener('click',function(){if(J)newOpen(J)});
+$('nwBack').addEventListener('click',function(){var j=NW_EDIT;NW_EDIT=null;if(j)openJob(j);else{show('list');renderList()}});
 $('nwPhone').addEventListener('input',function(){var d=this.value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').slice(0,10);this.value=d.length>6?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):d.length>3?d.slice(0,3)+'-'+d.slice(3):d});
 $('nwSave').addEventListener('click',async function(){var m=$('nwMsg'),b=this;
   var d={svc:[].map.call(document.querySelectorAll('#nwSvc input:checked'),function(i){return i.value}),name:$('nwName').value.trim(),phone:$('nwPhone').value,vin:$('nwVin').value.trim(),ymm:$('nwYmm').value.trim(),
     addr:$('nwAddr').value.trim(),day:$('nwDay').value,hour:$('nwHour').value,there:$('nwThere').value,notes:$('nwNotes').value.trim(),own:$('nwOwn').checked,ok:$('nwOk').checked};
-  var miss=!d.svc.length?'Pick at least one service.':d.name.length<2?'Enter the customer name.':last10(d.phone).length!==10?'Enter a 10-digit mobile number.':(d.vin.replace(/\W/g,'').length!==17&&!d.ymm)?'Enter the VIN, or the year, make and model.':!d.ok?'Check the box once they have said it is OK to text them.':'';
-  if(miss){m.textContent=miss;return}
+  if(NW_EDIT){b.disabled=true;m.textContent='Saving...';var j0=NW_EDIT;
+    try{var nj=await gs('saveJob',[j0.row,j0.ts,{cust:{name:d.name,phone:d.phone,vin:d.vin,ymm:d.ymm,loc:d.addr,svc:d.svc,there:d.there,ok:d.ok}}]);
+      JOBS=await gs('getJobs');var j=JOBS.filter(function(x){return x.ts===j0.ts})[0]||nj;NW_EDIT=null;if(j)openJob(j);else{show('list');renderList()}}
+    catch(e){m.textContent=errText(e);b.disabled=false}return}
   b.disabled=true;m.textContent='Adding the job...';
   try{var r=await gs('addJob',[d]);JOBS=await gs('getJobs');var j=r&&r.ts?JOBS.filter(function(x){return x.ts===r.ts})[0]:null;
     if(j){show('list');renderList();openJob(j)}else{show('list');renderList();$('listMsg').textContent='Job added. It may take a moment to show up; tap refresh if you do not see it.'}}
