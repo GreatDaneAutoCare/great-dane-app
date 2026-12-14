@@ -105,10 +105,16 @@ jobs:
           [ "$(echo "$js" | wc -l)" = 1 ] && [ "$(echo "$html" | wc -l)" = 1 ] || { echo "::error::Expected one script file and one HTML file in the project, found: $js $html"; exit 1; }
           cp ../built/Code.gs "$js"
           cp ../built/Index.html "$html"
-          clasp push --force
           msg="GitHub ${GITHUB_SHA::7}"
-          ver=$(clasp version "$msg" | grep -oE '[0-9]+' | tail -n 1)
-          echo "Created version $ver"
-          clasp deploy --versionNumber "$ver" --deploymentId "$API_DEPLOYMENT" --description "$msg"
-          clasp deploy --versionNumber "$ver" --deploymentId "$JOBBOARD_DEPLOYMENT" --description "$msg"
+          # Each deployment takes "who has access" from the manifest of its version, so the same code is versioned twice:
+          # the API must be open to anyone (customer pages and the phone app call it), the Job Board page only to you.
+          ship() {
+            python3 -c "import json,sys;m=json.load(open('appsscript.json'));m.setdefault('webapp',{}).update(executeAs='USER_DEPLOYING',access=sys.argv[1]);json.dump(m,open('appsscript.json','w'),indent=2)" "$1"
+            clasp push --force
+            ver=$(clasp version "$msg ($1)" | grep -oE '[0-9]+' | tail -n 1)
+            echo "Created version $ver with access $1"
+            clasp deploy --versionNumber "$ver" --deploymentId "$2" --description "$msg"
+          }
+          ship ANYONE_ANONYMOUS "$API_DEPLOYMENT"
+          ship MYSELF "$JOBBOARD_DEPLOYMENT"
           rm -f ~/.clasprc.json
