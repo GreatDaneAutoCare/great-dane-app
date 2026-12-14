@@ -1,0 +1,114 @@
+# Builds the Job Board from dev/, checks it, and deploys the Apps Script backend.
+# GitHub Pages serves the repo root as before; this workflow only handles the Google side.
+#
+# Deploying needs one repository secret, CLASPRC_JSON: the contents of the .clasprc.json file
+# that `npx @google/clasp@2.4.2 login` writes on your own computer. Without it, the build and
+# checks still run and the deploy step is skipped.
+
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['dev/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SCRIPT_ID: 10ZdJTcjt4uyMq2u7UKvY-Q5aXK61ZmoCbu0oD9NCJVa-bH_TcfxnA3RE
+  API_DEPLOYMENT: AKfycbz0x5-POM88EgQpNiMBkoCkGc8BZk-VKZvLAbPvV2ZCZoqyOh0ityLX392yyzWSwuCR_A
+  JOBBOARD_DEPLOYMENT: AKfycbwSEsHcQA9nUWtBgTfQrbarALnjqbH_7E4Vm76RL1_3ZtfDAP8nuGsqEPVwq1ZY7W_nhA
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build the Job Board
+        run: |
+          python3 dev/src/build.py
+          python3 dev/src/build_app.py
+
+      - name: Phone app matches its source
+        run: |
+          # index.html at the repo root is what GitHub Pages serves; it must be rebuilt and committed with any change in dev/src.
+          if ! git diff --quiet --ignore-space-at-eol -- index.html; then
+            echo "::error::index.html is out of date. Run: python3 dev/src/build.py && python3 dev/src/build_app.py, then commit index.html and sw.js."
+            exit 1
+          fi
+
+      - name: Check the Apps Script code
+        run: |
+          cp dev/apps-script/Code.gs /tmp/code.js
+          npx --yes eslint@8.57.0 --no-eslintrc -c dev/apps-script/eslint.gas.json /tmp/code.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps-script
+          path: |
+            dev/apps-script/Code.gs
+            dev/apps-script/Index.html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is deploying set up?
+        id: ready
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::notice::CLASPRC_JSON is not set, so the Apps Script deploy was skipped. See dev/README.md."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.ready.outputs.go == 'yes'
+        with:
+          name: apps-script
+          path: built
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go == 'yes'
+        with:
+          node-version: '20'
+
+      - name: Push and deploy
+        if: steps.ready.outputs.go == 'yes'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          npm install -g @google/clasp@2.4.2
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          mkdir project && cd project
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          # Start from the live project so its manifest (appsscript.json) is kept exactly as it is.
+          clasp pull
+          js=$(ls *.js | head -n 2); html=$(ls *.html | head -n 2)
+          [ "$(echo "$js" | wc -l)" = 1 ] && [ "$(echo "$html" | wc -l)" = 1 ] || { echo "::error::Expected one script file and one HTML file in the project, found: $js $html"; exit 1; }
+          cp ../built/Code.gs "$js"
+          cp ../built/Index.html "$html"
+          clasp push --force
+          msg="GitHub ${GITHUB_SHA::7}"
+          ver=$(clasp version "$msg" | grep -oE '[0-9]+' | tail -n 1)
+          echo "Created version $ver"
+          clasp deploy --versionNumber "$ver" --deploymentId "$API_DEPLOYMENT" --description "$msg"
+          clasp deploy --versionNumber "$ver" --deploymentId "$JOBBOARD_DEPLOYMENT" --description "$msg"
+          rm -f ~/.clasprc.json
