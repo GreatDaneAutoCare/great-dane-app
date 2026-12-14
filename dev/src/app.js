@@ -849,20 +849,13 @@ function xLinks(){
 function svcNames(){var src=(typeof Q!=='undefined'&&Q&&Q.lines&&Q.lines.length)?Q.lines.map(function(l){return l.n}):parseSvc(J.svc).map(function(l){return l.n});return src.map(function(n){return String(n||'')}).filter(Boolean)}
 function autoParts(){var out=[],seen={},oil=false,type='',cur='',oilSvc='';
   var rec=false;function add(k,l){if(!seen[k]){seen[k]=1;out.push({k:k,n:l,s:cur,rec:rec})}}
-  function proc(n){var s=n.toLowerCase(),before=out.length,oil0=oil;cur=/^\s*additional parts\s*$/i.test(n)?'':n;if(/^\s*additional parts\s*$/i.test(n))return;
-    if(/\boil\b/.test(s)||/synthetic|conventional/.test(s)){oil=true;if(!oilSvc)oilSvc=n;if(/synthetic/.test(s)&&!/conventional/.test(s))type='synthetic';else if(/conventional/.test(s)&&!type)type='conventional';add('filter','Oil filter');add('plug','Drain plug gasket')}
-    if(/battery/.test(s))add('battery','Battery');
-    if(/rotor/.test(s)&&!/pad/.test(s))add('rotors','Brake rotors');else if(/brake|pad|rotor/.test(s)){add('pads','Brake pads');if(/rotor/.test(s))add('rotors','Brake rotors')}
-    if(/spark/.test(s))add('sparks','Spark plugs');
-    if(/engine air/.test(s)||(/air/.test(s)&&/filter/.test(s)&&!/cabin/.test(s))||/(air filter|engine).*(and|&|,).*cabin/.test(s))add('air','Engine air filter');
-    if(/cabin/.test(s))add('cabin','Cabin air filter');
-    if(/wiper/.test(s))add('wipers','Wiper blades');
-    if(/bulb|headlight/.test(s))add('bulbs','Bulbs');
-    if(/belt/.test(s))add('belt','Belt');
-    if(/hose/.test(s))add('hose','Hose');
-    if(out.length===before&&oil===oil0&&!/labor|fee|distance|rotation|inspection|diagnos|discount|tax|other/.test(s)){
-      var pm=n.match(/^\s*parts?\s*:\s*(.+)$/i),nm=(pm?pm[1]:n).replace(/\s+/g,' ').trim();
-      if(nm)add('q_'+nm.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,30),nm)}}
+  /* One part per quote line, named like the line. Only the oil change is a bundle (oil, filter, drain plug gasket). */
+  function proc(n){var s=n.toLowerCase();cur=/^\s*additional parts\s*$/i.test(n)?'':n;if(/^\s*additional parts\s*$/i.test(n))return;
+    if(/oil\s*(change|service)|lube|(synthetic|conventional|blend)\b.*\boil|\boil\b.*(synthetic|conventional|blend)|oil (and|&) filter/.test(s)){oil=true;if(!oilSvc)oilSvc=n;
+      if(/synthetic/.test(s)&&!/conventional/.test(s))type='synthetic';else if(/conventional/.test(s)&&!type)type='conventional';add('filter','Oil filter');add('plug','Drain plug gasket');return}
+    if(/\b(labor|fee|distance|rotation|inspection|diagnos\w*|discount|tax|other)\b/.test(s)&&!/^\s*parts?\s*:/.test(s))return;
+    var pm=n.match(/^\s*parts?\s*:\s*(.+)$/i),nm=(pm?pm[1]:cleanN(n)).replace(/\s+/g,' ').trim();
+    if(nm)add('q_'+nm.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,60),nm)}
   svcNames().forEach(proc);
   rec=true;recList().forEach(function(r){if(r.refer)return;cur=String(r.n).trim();if(Array.isArray(r.parts))r.parts.forEach(function(p){add('r_'+p[0],p[1])});else{var o0=oil;proc(cur);oil=o0}});
   return {oil:oil,type:type,parts:out,oilSvc:oilSvc}}
