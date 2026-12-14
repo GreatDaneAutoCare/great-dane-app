@@ -907,7 +907,7 @@ var REC_CAT={hl:[['Headlight bulb replacement',0.3,[['bulbH','Headlight bulb']]]
  bc:[['Battery replacement',0.5,[['battery','Battery']]]]};
 function recsFor(k){k=String(k||'').replace(/^s\./,'');var m=k.match(/^(LF|RF|LR|RR)([btw])$/);
   if(m){var fr=m[1][1]==='F'?'Front':'Rear',ax=fr.toLowerCase();
-    if(m[2]==='b')return [[fr+' brake pads',1,[[ax+'pads',fr+' brake pads']]],[fr+' brake pads and rotors',1.5,[[ax+'pads',fr+' brake pads'],[ax+'rotors',fr+' brake rotors']]]];
+    if(m[2]==='b')return [[fr+' brake pads',1,[[ax+'pads',fr+' brake pads']]],[fr+' brake rotors',0.5,[[ax+'rotors',fr+' brake rotors']]]];
     if(m[2]==='t')return [['Tire rotation',0.5,[]],['Tire replacement (refer to a tire shop)',0]];
     return [['Tire rotation',0.5,[]],['Wheel alignment (refer to a shop)',0]]}
   return REC_CAT[k]||[]}
@@ -1579,7 +1579,7 @@ function autoParts(){var out=[],seen={},oil=false,type='',cur='',oilSvc='';
   function proc(n){var s=n.toLowerCase(),before=out.length,oil0=oil;cur=/^\s*additional parts\s*$/i.test(n)?'':n;if(/^\s*additional parts\s*$/i.test(n))return;
     if(/\boil\b/.test(s)||/synthetic|conventional/.test(s)){oil=true;if(!oilSvc)oilSvc=n;if(/synthetic/.test(s)&&!/conventional/.test(s))type='synthetic';else if(/conventional/.test(s)&&!type)type='conventional';add('filter','Oil filter');add('plug','Drain plug gasket')}
     if(/battery/.test(s))add('battery','Battery');
-    if(/brake|pad|rotor/.test(s)){add('pads','Brake pads');if(/rotor/.test(s))add('rotors','Brake rotors')}
+    if(/rotor/.test(s)&&!/pad/.test(s))add('rotors','Brake rotors');else if(/brake|pad|rotor/.test(s)){add('pads','Brake pads');if(/rotor/.test(s))add('rotors','Brake rotors')}
     if(/spark/.test(s))add('sparks','Spark plugs');
     if(/engine air/.test(s)||(/air/.test(s)&&/filter/.test(s)&&!/cabin/.test(s))||/(air filter|engine).*(and|&|,).*cabin/.test(s))add('air','Engine air filter');
     if(/cabin/.test(s))add('cabin','Cabin air filter');
