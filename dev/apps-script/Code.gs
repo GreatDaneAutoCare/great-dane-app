@@ -1011,6 +1011,12 @@ function invMap_() {
 }
 function money_(n) { return '$' + (Math.round(Number(n || 0) * 100) / 100).toFixed(2); }
 function esc_(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+// Test jobs (customer name starts with TEST) get a $1 deposit whenever parts are priced, so the real card flow can be tried and refunded in Square.
+function isTestJob_(snap) { return /^\s*test\b/i.test(String(((snap || {}).job || {}).name || '')); }
+function depAmt_(snap, cost, total) {
+  if (snap.test || isTestJob_(snap)) return cost > 0 && total >= 1 ? 1 : 0;
+  return cost > DEPOSIT_OVER ? Math.min(Math.ceil(cost), Math.floor(total)) : 0;
+}
 function partsCost_(parts) { return Math.round((parts || []).reduce(function (a, p) { var n = parseFloat(String(p.pr == null ? '' : p.pr).replace(/[^0-9.]/g, '')); return a + (isFinite(n) ? n : 0); }, 0) * 100) / 100; }
 function cleanLine_(n) { return String(n || '').replace(/\s+-\s+(?:Starting at\s+)?\$\d+(\.\d+)?/i, '').trim(); }
 // Everything a Florida estimate or invoice needs, read from the job, its quote, parts and appointment.
@@ -1099,8 +1105,9 @@ function makeEstimate(row, ts, kind) {
   d.lines.forEach(function (l, i) { if (l.opt) { optPc[i] = Math.round(lpc(l) * 100) / 100; optAll += optPc[i]; } });
   if (!kind && DEPOSIT_OVER > 0) {
     snap.depBase = depBase; snap.optPc = optPc;
-    if (depBase > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(depBase), Math.floor(d.total));
-    if (optAll > 0 && depBase + optAll > DEPOSIT_OVER) snap.depMaybe = true;
+    if (isTestJob_(snap)) snap.test = 1;
+    var da = depAmt_(snap, depBase, d.total); if (da) snap.deposit = da;
+    if (optAll > 0 && (snap.test ? depBase + optAll > 0 : depBase + optAll > DEPOSIT_OVER)) snap.depMaybe = true;
   }
   var s = estSheet_(), r = findIns_(s, key), token, status = 'sent', sig = '';
   if (r) {
@@ -1214,7 +1221,7 @@ function estSign(token, d) {
     tot = Math.round((csub + cfee + (snap.taxIncluded ? 0 : Math.round(csub * Number(snap.taxRate || 0)) / 100)) * 100) / 100;
     if (DEPOSIT_OVER > 0 && snap.depBase != null) {  // the parts deposit follows what they approved
       var dep = Number(snap.depBase) || 0; (snap.lines || []).forEach(function (l, i) { if (l.opt && oidx.indexOf(i) >= 0) dep += Number((snap.optPc || {})[i]) || 0; });
-      if (dep > DEPOSIT_OVER) snap.deposit = Math.min(Math.ceil(dep), Math.floor(tot)); else delete snap.deposit;
+      var da2 = depAmt_(snap, dep, tot); if (da2) snap.deposit = da2; else delete snap.deposit;
       f.s.getRange(f.r, 4).setValue(JSON.stringify(snap));
       try { f.s.getRange(f.r, 9).setValue(snap.deposit || ''); } catch (e) {}
     }

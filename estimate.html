@@ -157,7 +157,7 @@ function draw(){
 var SQ=null,DCARD=null,DGPAY=null,DPAYING=false,DKEY='';
 function depBox(){var p=E.depPaid,ph=(E.shop||{}).phone||'';
   if(p)return '<div class="dep paid"><b>Parts deposit paid. Thank you!</b><div>'+money(p.amt)+(p.card?' on '+esc(p.card):'')+(p.at?' on '+esc(when(p.at)):'')+'. It comes off your final bill.</div>'+(p.receipt&&/^https:\/\//.test(p.receipt)?'<div class="m" style="margin-top:6px"><a href="'+esc(p.receipt)+'" target="_blank" rel="noopener">Square receipt</a></div>':'')+'</div>';
-  var h='<div class="dep" id="dep"><div class="k">Parts deposit</div><div class="big">'+money(E.deposit)+'</div>'+
+  var h='<div class="dep" id="dep"><div class="k">Parts deposit'+(E.test?' (TEST: $1, refund it in Square)':'')+'</div><div class="big">'+money(E.deposit)+'</div>'+
     '<p class="m" style="margin:6px 0 0">The parts for this job cost over $200, so we ask for the parts cost up front. We order your parts once it is paid, and it comes off your final bill.</p>';
   if(E.card)h+='<div id="dGpay"></div><div class="or" id="dOr" hidden>or pay with card</div><div id="dCard"></div><button type="button" class="pri" id="dGo" disabled>Loading secure card form...</button><div class="err" id="dErr" role="alert"></div><div class="lock">🔒 Card details go straight to Square, our payment processor. We never see your card number.</div>';
   else h+='<p class="m" style="margin:10px 0 0">We will text you how to pay the deposit. Questions? Text us at <span class="nw">'+esc(ph)+'</span>.</p>';
