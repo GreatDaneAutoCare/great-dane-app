@@ -736,7 +736,7 @@ function priceFor(name){var t=toks(name),best=null,bs=0;
     var all=pt.every(function(w){return t.indexOf(w)>=0});if(all&&pt.length>bs){bs=pt.length;best=p}});
   return best}
 async function loadQuote(){
-  AO=null;AOJ=null;$('aoList').innerHTML='';$('aoMsg').textContent='';$('aoGo').textContent='Suggest';$('aoSub').textContent=CFG.ai?'AI picks for this vehicle and job':'Parts and checks that go with this job';
+  AO=null;AOJ=null;AOOPEN=true;$('aoList').innerHTML='';$('aoList').hidden=false;$('aoTog').hidden=true;$('aoMsg').textContent='';$('aoGo').textContent='Suggest';$('aoSub').textContent=CFG.ai?'AI picks for this vehicle and job':'Parts and checks that go with this job';
   try{if(!PRICES.length||PRICES.loaded!==true){PRICES=await gs('getPriceList');PRICES.loaded=true;qPickFill()}}catch(e){}
   var j0=J;
   try{var raw=await gs('getQuote',[J.ts]);if(J!==j0)return;
@@ -753,10 +753,14 @@ $('qAdd').addEventListener('click',function(){var v=$('qPick').value;if(v==='')r
   qReprice();qDraw();qAuto();$('jMsg').textContent='Added '+p.n+(add.length?' and '+add.length+' recommended item'+(add.length>1?'s':''):'')+'. Type the labor hours on each line'+(add.length?' (0 if it overlaps the main job)':'')+'.';
   if(p.p===''||p.p==null){var f=document.querySelectorAll('#qLines .qline')[at];f=f&&f.querySelector('.qhr input');if(f){f.focus();f.scrollIntoView({block:'center'})}}});
 /* While you're in there: add-on suggestions for the quote. Built-in list, or Claude when an AI key is set up. Prices come only from the price list. */
-var AO=null,AOJ=null;
+var AO=null,AOJ=null,AOOPEN=true;
+/* The suggestions list folds up: tap the bar to drop it down or tuck it away. */
+function aoFold(){var t=$('aoTog'),n=AO&&AOJ===J?AO.items.length:0;t.hidden=!n;$('aoList').hidden=!AOOPEN&&n>0;
+  t.setAttribute('aria-expanded',AOOPEN?'true':'false');t.textContent=(AOOPEN?'Hide ':'Show ')+n+(n===1?' suggestion':' suggestions')+(AOOPEN?' \u25B4':' \u25BE')}
+$('aoTog').addEventListener('click',function(){AOOPEN=!AOOPEN;aoFold()});
 function aoJobs(){return Q.lines.map(function(l){return cleanN(l.n)}).filter(function(n){return n&&!/^(parts:?|labor|additional parts|long distance)/i.test(n)})}
 function aoHave(n){var t=toks(n);return Q.lines.some(function(l){var lt=toks(l.n);return t.length&&t.every(function(w){return lt.indexOf(w)>=0})})}
-function aoDraw(){var box=$('aoList');box.innerHTML='';if(!AO||AOJ!==J)return;
+function aoDraw(){var box=$('aoList');box.innerHTML='';aoFold();if(!AO||AOJ!==J)return;
   if(AO.tip){box.appendChild(el('p','aotip',AO.tip))}
   AO.items.forEach(function(it){var r=el('div','aoi'),t=el('div','t'),lv=el('i','lv '+it.lvl,{do:'Do with this job',suggest:'Worth offering',check:'Check it'}[it.lvl]||'Worth offering');
     t.appendChild(lv);t.appendChild(el('b','',it.n));t.appendChild(el('span','',it.why+(it.h>0?' About '+it.h+' hr extra.':'')));r.appendChild(t);
@@ -769,7 +773,7 @@ function aoDraw(){var box=$('aoList');box.innerHTML='';if(!AO||AOJ!==J)return;
   if(!AO.items.length)box.appendChild(el('p','hint','Nothing extra for this job.'))}
 $('aoGo').addEventListener('click',async function(){var b=this,jobs=aoJobs(),j0=J;if(!jobs.length){$('aoMsg').textContent='Add a service to the quote first.';return}
   var again=AO&&AOJ===J&&AO.src==='ai';b.disabled=true;b.textContent='Thinking...';$('aoMsg').textContent=CFG.ai?'Asking AI about this '+(ymm(J)||'vehicle')+'...':'';
-  try{var r=await gs('aiSuggest',[j0.row,j0.ts,{jobs:jobs,fresh:again}]);if(J!==j0)return;AO=r;AOJ=J;
+  try{var r=await gs('aiSuggest',[j0.row,j0.ts,{jobs:jobs,fresh:again}]);if(J!==j0)return;AO=r;AOJ=J;AOOPEN=true;
     $('aoMsg').textContent=r.err?'AI not available ('+r.err+'). Showing the built-in list.':r.src==='ai'?'From AI for this '+(ymm(J)||'vehicle')+'. Double-check before quoting.':'';aoDraw()}
   catch(e){if(J===j0)$('aoMsg').textContent='Could not get suggestions: '+errText(e)}
   finally{b.disabled=false;b.textContent=AO&&AOJ===J&&AO.src==='ai'?'Ask again':'Suggest'}});

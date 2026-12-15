@@ -365,3 +365,4 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 .prow2 > .rtag{margin:2px 0 0 32px}
 .qline .qpt input[type=text],.qline .qpt input[type=number]{grid-column:auto;width:100%;min-width:0}
 .qline .qpt .qx{width:40px;height:40px;padding:0}
+.aotog{display:flex;width:100%;justify-content:center;align-items:center;margin:10px 0 0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:700 .9rem var(--body);cursor:pointer}
