@@ -20,6 +20,7 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .dep{background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:16px}
 .dep.paid{border-color:var(--g)}.dep.paid b{color:var(--g)}
 .dep .big{font-size:26px;font-weight:700}
+.nog{border:2px solid var(--accent);border-radius:12px;padding:12px 14px;margin:16px 0}.nog p{margin:6px 0 10px;font-size:14px}
 tr.opth td{padding-top:18px;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}.dep a{color:var(--accent);font-weight:700}
 #dGpay{margin-top:14px}#dGpay:empty{display:none}
@@ -211,6 +212,7 @@ function form(){
   if(hasOpt()&&(E.deposit>0||E.depMaybe))h+='<p class="m" style="margin:16px 0 0"><b>Parts deposit:</b> when the parts for the work you approve cost over $200, we ask for the parts cost by card after you sign. It comes off your final bill.</p>';
   else if(E.deposit>0)h+='<p class="m" style="margin:16px 0 0"><b>Parts deposit:</b> the parts for this job cost over $200, so after you sign we ask for a '+money(E.deposit)+' parts deposit by card. It comes off your final bill.</p>';
   h+='<h2>Approve</h2><label class="f" for="fName">Type your full name to sign</label><input id="fName" type="text" autocomplete="name" autocapitalize="words">';
+  if(E.custParts)h+='<div class="nog" role="note"><b>No guarantee with your own parts</b><p>You\u2019re supplying the parts for this job. Because we can\u2019t vouch for parts we didn\u2019t source, there is no guarantee on this job: not on the parts and not on the labor to install them. If a part you supplied fails or doesn\u2019t fit, fixing it is a new job.</p><label class="chk"><input type="checkbox" id="fNoG"><span>I understand there is no guarantee because I\u2019m supplying the parts.</span></label></div>';
   h+='<label class="chk"><input type="checkbox" id="fAgree"><span>'+(E.kind==='rec'?'I approve the checked work above':hasOpt()?'I approve the work above, including any recommended items I checked,':'I approve the work and estimate above')+' and agree to sign electronically. My electronic signature counts the same as signing on paper.</span></label>';
   h+='<div class="err" id="err" role="alert"></div><button type="button" class="pri" id="go">Approve</button>';
   return h}
@@ -226,9 +228,10 @@ function submit(){
   if(ct>150&&!ch){err.textContent='Please check one of the statements in the Florida estimate notice.';return}
   if(ch&&ch.value==='B'&&!(Number(cap)>0)){err.textContent='Please enter the dollar amount the repair may not go over.';return}
   if(name.length<2){err.textContent='Please type your full name.';$('fName').focus();return}
+  if(E.custParts&&!$('fNoG').checked){err.textContent='Please check the box that says you understand there is no guarantee with your own parts.';$('fNoG').focus();return}
   if(!$('fAgree').checked){err.textContent='Please check the box to approve and sign electronically.';return}
   var b=$('go');b.disabled=true;b.textContent='Saving...';
-  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,parts:$('fParts').value,pay:$('fPay').value,other:$('fOther').value.trim(),agree:true,ver:E.created||'',approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
+  call('estSign',[TOKEN,{name:name,choice:ch?ch.value:'',cap:cap,parts:$('fParts').value,pay:$('fPay').value,other:$('fOther').value.trim(),agree:true,noGuar:!!(E.custParts&&$('fNoG')&&$('fNoG').checked),ver:E.created||'',approve:[].map.call(document.querySelectorAll('.rk:checked'),function(c){return +c.dataset.i})}])
     .then(function(r){E=r;draw();window.scrollTo(0,0)})
     .catch(function(e){if(/just updated/i.test(e.message)){call('estGet',[TOKEN]).then(function(r){E=r;draw();window.scrollTo(0,0);if($('err'))$('err').textContent=e.message})}else{err.textContent=e.message;b.disabled=false;b.textContent='Approve'}})}
 /* Keep the estimate current: check for changes when the page comes back into view and every minute while it is open. */

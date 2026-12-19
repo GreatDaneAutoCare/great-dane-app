@@ -385,7 +385,7 @@ function newOpen(j){NW_EDIT=j||null;var ed=!!j;
   $('nwSave').textContent=ed?'Save details':'Add job';$('nwWhen').hidden=ed;$('nwExtra').hidden=ed;
   if(ed){var ph=last10(j.phone);$('nwName').value=/^new customer$/i.test(j.name)?'':j.name;$('nwPhone').value=ph.length===10?ph.slice(0,3)+'-'+ph.slice(3,6)+'-'+ph.slice(6):'';
     var v=String(j.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('nwVin').value=v.length===17?v:'';$('nwYmm').value=[j.year,j.make,j.model].join(' ').trim();
-    $('nwAddr').value=/^to be confirmed$/i.test(j.loc||'')?'':(j.loc||'');$('nwThere').value=/^yes/i.test(j.there||'')?'yes':/^no/i.test(j.there||'')?'no':'';$('nwOk').checked=/^yes/i.test(j.ok||'');
+    $('nwAddr').value=/^to be confirmed$/i.test(j.loc||'')?'':(j.loc||'');$('nwThere').value=/^yes/i.test(j.there||'')?'yes':/^no/i.test(j.there||'')?'no':'';$('nwOk').checked=/^yes/i.test(j.ok||'');$('nwOwn').checked=/^\s*y/i.test(j.own||'');
     var have=String(j.svc||'');[].forEach.call(document.querySelectorAll('#nwSvc input'),function(i){i.checked=have.indexOf(i.value)>=0&&!(i.value==='Other'&&/Still need:[^\n]*services/.test(j.notes||''))})}
   show('new');setTimeout(function(){$('nwName').focus()},50)}
 $('bNew').addEventListener('click',function(){newOpen()});
@@ -396,7 +396,7 @@ $('nwSave').addEventListener('click',async function(){var m=$('nwMsg'),b=this;
   var d={svc:[].map.call(document.querySelectorAll('#nwSvc input:checked'),function(i){return i.value}),name:$('nwName').value.trim(),phone:$('nwPhone').value,vin:$('nwVin').value.trim(),ymm:$('nwYmm').value.trim(),
     addr:$('nwAddr').value.trim(),day:$('nwDay').value,hour:$('nwHour').value,there:$('nwThere').value,notes:$('nwNotes').value.trim(),own:$('nwOwn').checked,ok:$('nwOk').checked};
   if(NW_EDIT){b.disabled=true;m.textContent='Saving...';var j0=NW_EDIT;
-    try{var nj=await gs('saveJob',[j0.row,j0.ts,{cust:{name:d.name,phone:d.phone,vin:d.vin,ymm:d.ymm,loc:d.addr,svc:d.svc,there:d.there,ok:d.ok}}]);
+    try{var nj=await gs('saveJob',[j0.row,j0.ts,{cust:{name:d.name,phone:d.phone,vin:d.vin,ymm:d.ymm,loc:d.addr,svc:d.svc,there:d.there,ok:d.ok,own:d.own}}]);
       JOBS=await gs('getJobs');var j=JOBS.filter(function(x){return x.ts===j0.ts})[0]||nj;NW_EDIT=null;if(j)openJob(j);else{show('list');renderList()}}
     catch(e){m.textContent=errText(e);b.disabled=false}return}
   b.disabled=true;m.textContent='Adding the job...';
@@ -511,7 +511,7 @@ function pkgItems(str){return String(str||'').split(/[;\n]+/).map(function(x){x=
   var m=x.match(/^(.*?)\s*\(?\+\s*(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)?\)?\s*(?::\s*(.*))?$/i);
   if(m&&m[1].trim())return {n:m[1].trim(),h:'',why:(m[3]||'').trim()};var c=x.indexOf(':');return {n:(c>0?x.slice(0,c):x).trim(),h:'',why:c>0?x.slice(c+1).trim():''}}).filter(function(x){return x&&x.n})}
 function sameJob(a,b){var t=toks(a),u=toks(b);return t.length&&u.length&&(t.every(function(w){return u.indexOf(w)>=0})||u.every(function(w){return t.indexOf(w)>=0}))}
-function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(hasH(l))o.h=Number(l.h);if(Number(l.pc)>0)o.pc=Number(l.pc);if(Array.isArray(l.parts))o.parts=l.parts.map(partKeep);if(l.opt){o.opt=1;if(l.why)o.why=String(l.why).slice(0,200)}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
+function qKeep(){return Q.lines.filter(function(l){return String(l.n).trim()||l.p!==''}).map(function(l){var o={n:String(l.n).trim(),p:l.p===''?'':Number(l.p),f:false};if(hasH(l))o.h=Number(l.h);if(Number(l.pc)>0)o.pc=Number(l.pc);if(Array.isArray(l.parts))o.parts=l.parts.map(partKeep);if(l.lg&&!l.lg.pending)o.lg={h:Number(l.lg.h)||0,v:String(l.lg.v||'')};if(l.opt){o.opt=1;if(l.why)o.why=String(l.why).slice(0,200)}if(l.man)o.man=1;if(l.xp)o.xp=1;return o})}
 /* ---------- labor pricing: price = labor hours x rate + parts cost (with tax). The customer only sees the line price. ---------- */
 function laborRate(){var r=Number(CFG.rate);return r>0?r:120}
 function r2(x){return Math.round(x*100)/100}
@@ -585,7 +585,7 @@ function quoteText(){
   var sched=ap?'You\u2019re scheduled for '+ap.day+' at '+ap.time+'.':(altLine()||(w?'You asked for '+w.day+' at '+w.time+'. Does that still work?':'What day and time work for you?'));
   var names=Q.lines.filter(function(l){return String(l.n).trim()&&!l.opt}).map(function(l){return '- '+cleanN(l.n)}).join('\n'),opts=Q.lines.filter(function(l){return String(l.n).trim()&&l.opt}).map(function(l){return cleanN(l.n)});
   if(opts.length)names+=(u?'':'\nRecommended while I\u2019m in there (your choice): '+opts.join(', '));
-  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u&&opts.length?'\nI also listed a few things worth doing while I\u2019m in there. They\u2019re included, but optional. Just uncheck any you don\u2019t want.':'')+(u?'\nReview and sign: '+u:'')+(u&&depDue()?'\nThe parts on this one run over $200, so after you sign the page asks for a parts deposit. It comes off your final bill.':'')}
+  return 'Hi '+first(J.name)+', it\u2019s Dane with Great Dane Auto Care. Your estimate'+(ymm(J)?' for the '+ymm(J):'')+' is ready'+(u?'.':':\n'+(names||'(add your quote lines)'))+'\n'+sched+(u&&opts.length?'\nI also listed a few things worth doing while I\u2019m in there. They\u2019re included, but optional. Just uncheck any you don\u2019t want.':'')+(hasOwn()?'\nSince you\u2019re supplying the parts, there\u2019s no guarantee on this job (parts or labor). The estimate explains it.':'')+(u?'\nReview and sign: '+u:'')+(u&&depDue()?'\nThe parts on this one run over $200, so after you sign the page asks for a parts deposit. It comes off your final bill.':'')}
 /* ---------- other times to offer when the customer's time doesn't work ---------- */
 /* Q.alt holds up to two times ('2026-12-09T10:00'); they are saved with the quote, so they are there when the customer replies. */
 function altList(){return (Q.alt||[]).map(apptInfo).filter(Boolean)}
@@ -633,7 +633,7 @@ function estDraw(){var e=J&&J.est,s=$('qEstS'),a=$('qEstL');$('qEst').classList.
 function qMsgAuto(){if(!$('qMsg').dataset.edited){$('qMsg').value=quoteText()}$('qSms').href=sms(J.phone,$('qMsg').value)}
 function qDraw(){
   Q.lines.forEach(function(l){var c=cleanN(l.n);if(c!==l.n&&c)l.n=c});
-  $('qLab').hidden=!hasOwn();
+  $('qLab').hidden=!hasOwn();$('qOwnNote').hidden=!hasOwn();
   var box=$('qLines');box.innerHTML='';
   Q.lines.forEach(function(l,i){
     var r=el('div','qline'),n=el('input'),p=el('input'),x=el('button','qx','\u00d7'),pe=null;
@@ -686,7 +686,23 @@ function qHrRow(l,i,p){var w=el('div','qhr'),hi=el('input'),u=el('span','','hr')
     if(hi.value!==''&&(v>0||(l.opt&&v===0))){l.h=r2(v);delete l.man;qReprice();p.value=l.p===''||l.p==null?'':l.p}else{delete l.h;delete l.pc}
     say();qTouch(true);qAuto()});
   w.appendChild(hi);w.appendChild(u);w.appendChild(sum);say();w.say=say;
+  if(CFG.lg&&!estLocked()){var gb=el('button','lnk qg','ARI guide'),gr=el('div','qgr');gb.type='button';gr.hidden=true;
+    if(l.lg&&l.lg.h>0&&Number(l.h)===Number(l.lg.h)){gr.hidden=false;gr.appendChild(el('small','','Hours from the ARI guide'+(l.lg.v?' for '+l.lg.v:'')+'. Type over them if your time is different.'))}
+    if(l.lg&&l.lg.pending){gr.hidden=false;gr.textContent='Looking up the ARI labor time...'}
+    gb.addEventListener('click',function(){lgLookup(l,false)});w.appendChild(gb);w.appendChild(gr);
+    if(lgAuto(l))lgLookup(l,true)}
   return w}
+/* ARI Labor Guides: when a job line gets a name and has no hours, look up the labor time once and fill it in. */
+function lgAuto(l){var n=cleanN(l.n).trim();return !!(CFG.lg&&n&&!l.lg&&!l.opt&&!l.man&&!l.xp&&!hasH(l)&&!/\b(fee|distance|discount|tax|labor|diagnos\w*|inspection)\b/i.test(n))}
+async function lgLookup(l,auto){var n=cleanN(l.n).trim(),j0=J;if(!n){$('jMsg').textContent='Name the job first.';return}
+  l.lg={pending:1};if(!auto)qDraw();
+  try{var r=await gs('laborLookup',[j0.row,j0.ts,{job:n,miles:XREADY&&X?X.odo:''}]);if(J!==j0)return;
+    if(r.hours>0){l.lg={h:r.hours,v:r.veh||''};
+      var was=hasH(l)?Number(l.h):null;l.h=r.hours;delete l.man;qReprice();qAuto();
+      $('jMsg').textContent='ARI guide: '+r.hours+' hr for '+n+(was!==null&&was!==r.hours?' (was '+was+' hr)':'')+(l.opt?'. That is the full job time; with the main job apart it is often less.':'.')}
+    else{l.lg={h:0};$('jMsg').textContent='ARI gave no labor time for "'+n+'". Type the hours, or try a clearer job name and tap ARI guide.'}}
+  catch(e){l.lg={h:0};if(J===j0)$('jMsg').textContent='ARI lookup: '+errText(e)}
+  if(J===j0)qDraw()}
 function qTouch(noRedraw){
   $('qTot').textContent=money(qCust())||'$0';var os=qOptSum();$('qOptRow').hidden=!(os>0);$('qOpt').textContent='+'+money(os);$('qTaxRow').hidden=!bTax();$('qTaxL').textContent='Sales tax ('+bTax()+'%)';$('qTax').textContent=money(qTax())||'$0';
   var miss=Q.lines.some(function(l){return l.p===''||l.p==null});

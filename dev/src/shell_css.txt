@@ -366,3 +366,6 @@ button:disabled,button[disabled]{box-shadow:none;transform:none}
 .qline .qpt input[type=text],.qline .qpt input[type=number]{grid-column:auto;width:100%;min-width:0}
 .qline .qpt .qx{width:40px;height:40px;padding:0}
 .aotog{display:flex;width:100%;justify-content:center;align-items:center;margin:10px 0 0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:700 .9rem var(--body);cursor:pointer}
+.qline .qhr .qg{margin-left:auto;font-weight:700}
+.qline .qgr{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--muted)}.qline .qgr small{flex-basis:100%;color:var(--muted)}
+.nogq{border:2px solid var(--accent);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.9rem}

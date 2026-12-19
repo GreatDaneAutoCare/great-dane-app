@@ -11,6 +11,7 @@ var DEPOSIT_OVER = 200;  // when the parts on an estimate cost more than this, t
 var TIP_CHOICES = [10, 15, 20];  // tip buttons on the invoice page, in percent ([] = no tip buttons)
 var FDACS_REG = '';  // your FDACS motor vehicle repair registration number (like MV12345), shown on invoices
 var GUARANTEE = '3 months or 2,500 miles, whichever comes first, labor only';  // printed on estimates and invoices
+var NO_GUARANTEE = 'None. The customer supplied the parts for this job, so there is no guarantee on the parts or on the labor to install them';  // jobs with customer-supplied parts
 var LABOR_RATE = 120;  // your labor rate per hour; services with labor hours are priced hours x rate + parts cost
 var TAX_ON_BILL = true;  // true = sales tax (TAX_RATE) shows as its own line under the prices; false = prices include sales tax
 var SHOP = { name: 'Great Dane Auto Care', legal: '', addr: '1660 Mason Terrace, Melbourne, FL 32935', phone: '321-408-0532', email: 'cacacedane@gmail.com' };  // legal: optional name line under the shop name; Florida requires the shop's name, address and phone
@@ -336,6 +337,77 @@ function decodeVin(vin) {
 }
 
 
+// ---------- ARI Labor Guides (labor-guides.com) ----------
+// Labor time for one job on this vehicle. Needs LABOR_GUIDES_KEY in Script Properties (made in the ARI Labor app, API dashboard).
+// Each lookup uses ARI Labor credits; answers are kept for 6 hours so the same lookup is not paid twice.
+var LG_API = 'https://us-central1-labor-guides.cloudfunctions.net/publicApi/v1';
+function lgKey_() { return String(PropertiesService.getScriptProperties().getProperty('LABOR_GUIDES_KEY') || '').trim(); }
+function lgReady_() { return !!lgKey_(); }
+function lgCategory_(job) {
+  var t = String(job).toLowerCase(), m = [[/brake|rotor|caliper/, 'Brakes'], [/timing|water pump|valve cover|spark|coil|gasket|seal|engine|plenum|throttle|belt|pulley|tensioner/, 'Engine'],
+    [/radiator|thermostat|coolant|hose/, 'Cooling System'], [/strut|shock|coilover|sway|control arm|ball joint|bushing/, 'Suspension'], [/tie rod|steering|rack/, 'Steering'],
+    [/bearing|hub|axle|cv|differential|transfer/, 'Drivetrain'], [/starter|alternator|battery|bulb|light|electrical|sensor/, 'Electrical'],
+    [/transmission|clutch/, 'Transmission'], [/oil|filter|wiper|rotation|fluid|flush|tune/, 'Maintenance'], [/a\/c|ac |compressor|condenser|heater/, 'Heating and A/C']];
+  for (var i = 0; i < m.length; i++) if (m[i][0].test(t)) return m[i][1];
+  return 'General Repair';
+}
+function lgVehicle_(row) {
+  var sh = jobsSheet_(), c = cols_(sh), v = sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0], g = function (k) { return c[k] ? String(v[c[k] - 1] || '').trim() : ''; };
+  var out = { vehicleYear: Number(g('year')) || 0, vehicleMake: g('make'), vehicleModel: g('model'), vehicleType: 'Car' }, d = null, vin = g('vin').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (vin.length === 17) {
+    var cache = CacheService.getScriptCache(), hit = cache.get('vin_' + vin);
+    try { d = hit ? JSON.parse(hit) : decodeVin(vin); if (!hit) cache.put('vin_' + vin, JSON.stringify(d), 21600); } catch (e) { d = null; }
+  }
+  if (d) {
+    if (!out.vehicleYear) out.vehicleYear = Number(d.year) || 0; if (!out.vehicleMake) out.vehicleMake = d.make; if (!out.vehicleModel) out.vehicleModel = d.model;
+    var eng = [d.disp ? Number(d.disp).toFixed(1) + 'L' : '', d.cyl ? (Number(d.cyl) > 4 ? 'V' : 'I') + d.cyl : '', /yes/i.test(d.turbo) ? 'Turbo' : ''].filter(String).join(' ');
+    if (eng) out.vehicleEngine = eng; if (d.trim) out.vehicleTrim = d.trim; if (d.drive) out.vehicleDrivetrain = d.drive; if (d.trans) out.vehicleTransmission = d.trans; if (d.body) out.vehicleBodyStyle = d.body;
+    var b = String(d.body || '').toLowerCase();
+    out.vehicleType = /pickup/.test(b) ? 'Truck' : /sport utility|suv/.test(b) ? 'SUV' : /van/.test(b) ? 'Van' : 'Car';
+  }
+  if (!out.vehicleYear || !out.vehicleMake || !out.vehicleModel) throw new Error('Add the vehicle first (VIN, or year, make and model) so the guide knows what to look up.');
+  return out;
+}
+function laborLookup(row, ts, o) {
+  o = o || {}; var sh = jobsSheet_(); guard_(sh, row, ts);
+  var key = lgKey_(); if (!key) throw new Error('The labor guide is not connected yet. Add LABOR_GUIDES_KEY in Script Properties.');
+  var job = cleanLine_(o.job || '').slice(0, 120); if (!job) throw new Error('Name the job on this line first.');
+  var veh = lgVehicle_(row), miles = Number(String(o.miles || '').replace(/[^0-9]/g, '')) || 0;
+  var body = Object.assign({}, veh, { serviceCategory: lgCategory_(job), serviceName: job, serviceDescription: String(o.desc || ('Replace or repair: ' + job)).slice(0, 300), skillLevel: 'Professional' });
+  if (miles) body.vehicleMileage = miles;
+  var ck = 'lg_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(body))), cache = CacheService.getScriptCache(), hit = !o.fresh && cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var res = UrlFetchApp.fetch(LG_API + '/parts-and-labor', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': key }, payload: JSON.stringify(body) });
+  var code = res.getResponseCode(), j = {}; try { j = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  if (code === 401) throw new Error('The labor guide key was not accepted. Make a new key in the ARI Labor app and update LABOR_GUIDES_KEY.');
+  if (code === 402) throw new Error('Out of ARI Labor credits. Buy more in the ARI Labor app, then try again.');
+  if (code === 429) throw new Error('Too many lookups at once. Wait a minute and try again.');
+  if (code !== 200) throw new Error('The labor guide did not answer (' + code + (j.message ? ': ' + String(j.message).slice(0, 120) : '') + ').');
+  var out = lgParse_(j); out.veh = [veh.vehicleYear, veh.vehicleMake, veh.vehicleModel, veh.vehicleEngine || ''].join(' ').trim();
+  cache.put(ck, JSON.stringify(out), 21600);
+  return out;
+}
+// The answer's exact shape is not published, so find the labor time wherever it is.
+function lgParse_(j) {
+  var hits = [], notes = [], parts = [];
+  (function walk(x, path, d) {
+    if (d > 8 || x == null) return;
+    if (Array.isArray(x)) { x.forEach(function (y, i) { walk(y, path + '[' + i + ']', d + 1); }); return; }
+    if (typeof x === 'object') { Object.keys(x).forEach(function (k) {
+      var v = x[k], kp = path ? path + '.' + k : k;
+      if (/(labou?r|book|flat).*(hour|hrs|time)|^(hours|laborhours|estimatedhours|time_?hours)$/i.test(k) || (/^(time|hours|duration|estimate)$/i.test(k) && /labou?r/i.test(path))) {
+        var n = typeof v === 'number' ? v : (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*(h|hr|hrs|hours)?\s*$/i.test(v) ? parseFloat(v) : (v && typeof v === 'object' && !Array.isArray(v) ? Number(v.min != null && v.max != null ? (Number(v.min) + Number(v.max)) / 2 : v.value != null ? v.value : NaN) : NaN));
+        if (isFinite(n) && n > 0 && n < 60) hits.push({ k: kp, h: Math.round(n * 10) / 10, range: v && typeof v === 'object' && v.min != null ? [Number(v.min), Number(v.max)] : null });
+      }
+      if (/note|tip|summary|description/i.test(k) && typeof v === 'string' && v.length > 8 && notes.length < 3) notes.push(v.slice(0, 220));
+      if (/^(name|partname|part)$/i.test(k) && typeof v === 'string' && /part/i.test(path) && parts.length < 8) parts.push(v.slice(0, 80));
+      walk(v, kp, d + 1);
+    }); }
+  })(j, '', 0);
+  var best = hits.filter(function (h) { return !/min|max|low|high/i.test(h.k.split('.').pop()); })[0] || hits[0] || null;
+  return { hours: best ? best.h : null, range: best && best.range ? best.range : null, field: best ? best.k : '', notes: notes, parts: parts, raw: JSON.stringify(j).slice(0, 3000) };
+}
+
 function getMsgs(ts) { return blobGet_(msgSheet_(), ts); }
 
 function saveMsgs(ts, json) {
@@ -470,7 +542,7 @@ function photoLinks(ids) {
 // Then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone. Paste that URL and
 // your APP_KEY into the app's first-launch screen. Every call must carry the key, or it is refused.
 function apiFns_() {
-  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
+  return { getJobs: getJobs, addJob: addJob, saveJob: saveJob, getQuote: getQuote, saveQuote: saveQuote, getParts: getParts, saveParts: saveParts, getInspection: getInspection, saveInspection: saveInspection, savePhoto: savePhoto, getPhoto: getPhoto, uploadReport: uploadReport, getPriceList: getPriceList, savePriceList: savePriceList, decodeVin: decodeVin, getMsgs: getMsgs, saveMsgs: saveMsgs, saveReceiptPhoto: saveReceiptPhoto, saveReceipts: saveReceipts, getPayLink: getPayLink, makePayLink: makePayLink, getConfig: getConfig, saveAppt: saveAppt, getAllParts: getAllParts, sendText: sendText, getInbox: getInbox, checkPaid: checkPaid, makeEstimate: makeEstimate, laborLookup: laborLookup, aiSuggest: aiSuggest, makeInvoice: makeInvoice, saveAddr: saveAddr };
 }
 
 // ---------- While you're in there: add-on suggestions for a quote ----------
@@ -547,7 +619,7 @@ function aiAsk_(key, d) {
 }
 
 function getConfig() {
-  return { rate: LABOR_RATE, ai: aiReady_(), card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
+  return { rate: LABOR_RATE, ai: aiReady_(), lg: lgReady_(), card: cardReady_(), square: SQUARE_LINK, review: REVIEW_LINK, tax: TAX_RATE, btax: TAX_ON_BILL ? TAX_RATE : 0, book: BOOK_LINK, tw: twReady_(), hook: twReady_() ? twHook_() : '' };
 }
 
 function doPost(e) {
@@ -822,6 +894,7 @@ var THERE_OPTS = { yes: "Yes, I'll be there", no: "No, I'll leave the car unlock
 function custSave_(sh, c, row, u) {
   if ('name' in u) sh.getRange(row, col_(c, 'name')).setValue(String(u.name || '').replace(/\s+/g, ' ').trim() || 'New customer');
   if ('phone' in u) { var d = String(u.phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); sh.getRange(row, col_(c, 'phone')).setValue(d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : String(u.phone || '').trim() || 'Not given'); }
+  if ('own' in u && c.own) sh.getRange(row, c.own).setValue(u.own ? 'Yes' : 'No');
   if ('loc' in u && c.loc) sh.getRange(row, c.loc).setValue(String(u.loc || '').trim() || 'To be confirmed');
   if ('svc' in u && c.svc && Array.isArray(u.svc) && u.svc.length) sh.getRange(row, c.svc).setValue(u.svc.map(String).join(', '));
   if (('vin' in u || 'ymm' in u) && c.vin) {
@@ -1047,7 +1120,7 @@ function docLine_(l, rec) {
 // kind: '' = the quote, 'rec' = recommended work, 'inv' = the quote plus approved recommended work (for the invoice).
 function jobDoc_(row, ts, kind) {
   var sh = jobsSheet_(), c = cols_(sh), v = sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0], tz = ss_().getSpreadsheetTimeZone();
-  var g = function (k) { return v[c[k] - 1]; };
+  var g = function (k) { return v[c[k] - 1]; }, custParts = !!(c.own && /^\s*y/i.test(String(g('own') || '')));
   var priced = function (l) { return String(l.n || '').trim() && l.p !== '' && l.p != null && Number(l.p) > 0 && !l.refer; };
   var q = {}; try { q = JSON.parse(getQuote(ts) || '{}'); } catch (e) {}
   // Optional (recommended) quote lines: the customer ticks them on the estimate. The invoice keeps only the ones approved.
@@ -1072,7 +1145,7 @@ function jobDoc_(row, ts, kind) {
     job: { no: String(g('jobNo') || ''), name: String(g('name') || ''), phone: fmtPh_(g('phone')), loc: addrOf_(g('loc')), notes: String(g('notes') || '') },
     veh: { year: String(g('year') || ''), make: String(g('make') || ''), model: String(g('model') || ''), vin: String(g('vin') || ''), odo: String(x.odo || ''), tag: String(x.tag || '') },
     lines: lines, batteries: batteries, fee: fee, taxIncluded: !TAX_ON_BILL, taxRate: TAX_RATE, tax: tax, sub: sub,
-    total: Math.round((sub + fee + tax) * 100) / 100, when: when, guarantee: GUARANTEE, estCharge: 'Free',
+    total: Math.round((sub + fee + tax) * 100) / 100, when: when, guarantee: custParts ? NO_GUARANTEE : GUARANTEE, custParts: custParts, estCharge: 'Free',
     rate: 'Flat rate per service (parts and labor included)', report: String(g('report') || ''),
     notes: recs.filter(function (r) { return r.refer; }).map(function (r) { return cleanLine_(r.n); }), declined: declined,
     parts: (x.list || []).filter(function (p) { return !p.rec || (appr && appr.indexOf(String(p.s || '').trim()) >= 0) || kind === 'rec'; })
@@ -1092,7 +1165,7 @@ function makeEstimate(row, ts, kind) {
       var o = { n: l.n, q: l.q, p: l.p, a: l.a }; if (l.bf) o.bf = l.bf; if (l.opt) { o.opt = 1; o.why = l.why || ''; }
       if (kind) { o.d = l.d || ''; o.ph = (l.ph || []).filter(function (id) { return links[id]; }).map(function (id) { return { v: links[id], t: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800' }; }); }
       return o; }),
-    batteries: d.batteries, fee: d.fee, taxIncluded: d.taxIncluded, taxRate: d.taxRate, tax: d.tax, sub: d.sub, total: d.total, when: d.when, guarantee: d.guarantee, estCharge: d.estCharge, rate: d.rate,
+    batteries: d.batteries, fee: d.fee, taxIncluded: d.taxIncluded, taxRate: d.taxRate, tax: d.tax, sub: d.sub, total: d.total, when: d.when, guarantee: d.guarantee, custParts: !!d.custParts, estCharge: d.estCharge, rate: d.rate,
     notes: kind ? d.notes : [], report: kind ? d.report : '', created: new Date().toISOString() };
   // Parts deposit: the parts cost (rounded up to the dollar) when it is over DEPOSIT_OVER. Paid on the estimate page after signing.
   // Parts cost per line (receipt or store prices, else the parts share of the quote). Optional lines count only if the customer ticks them.
@@ -1204,6 +1277,7 @@ function estSign(token, d) {
   if (d.ver && snap.created && String(d.ver) !== String(snap.created)) throw new Error('This estimate was just updated. Please look over the new version, then sign.');
   var name = String(d.name || '').trim().slice(0, 80);
   if (name.length < 2) throw new Error('Please type your full name.');
+  if (snap.custParts && d.noGuar !== true) throw new Error('Please check the box that says you understand there is no guarantee when you supply the parts.');
   if (!d.agree) throw new Error('Please check the box to agree to sign electronically.');
   var choice = '', cap = '', appr = null, tot = snap.total;
   if (snap.kind === 'rec') {
@@ -1240,6 +1314,7 @@ function estSign(token, d) {
     file = subFolder_('Estimates').createFile(blob).getId();
   }
   var sig = { name: name, at: new Date().toISOString(), choice: choice, cap: cap, pay: pay, parts: parts, approved: appr, total: tot, other: String(d.other || '').slice(0, 120), odo: String(d.odo || '').replace(/[^0-9]/g, '').slice(0, 7), file: file };
+  if (snap.custParts) sig.noGuar = true;  // they checked: no guarantee with customer-supplied parts
   f.s.getRange(f.r, 5, 1, 2).setValues([['signed', JSON.stringify(sig)]]);
   var what = snap.kind === 'rec' ? 'Recommended work approved (' + appr.join(', ') + ')' : 'Estimate signed' + (hasOpt ? ' (recommended items approved: ' + (appr.length ? appr.join(', ') : 'none') + ')' : '');
   var label = choice === 'A' ? 'requested a written estimate' : choice === 'B' ? 'no written estimate, limit ' + money_(cap) : choice === 'C' ? 'did not request a written estimate' : 'signed';
@@ -1303,7 +1378,7 @@ function makeInvoice(row, ts, o) {
     '<table class="tot"><tr><td class="r">Subtotal</td><td class="r" style="width:110px">' + money_(d.sub + d.fee + adj) + '</td></tr><tr><td class="r">Sales tax' + (d.taxIncluded ? '' : ' (' + d.taxRate + '%)') + '</td><td class="r">' + (d.taxIncluded ? 'Included in prices' : money_(d.tax)) + '</td></tr><tr><td class="r">TOTAL</td><td class="r">' + money_(amt) + '</td></tr>' + (dep > 0 ? '<tr><td class="r">Parts deposit paid</td><td class="r">-' + money_(dep) + '</td></tr>' : '') + '<tr><td class="r">' + paid + '</td><td></td></tr></table>' +
     (d.declined && d.declined.length ? '<p><b>Recommended work you declined:</b> ' + d.declined.map(esc_).join(', ') + '. Not done and not charged.</p>' : '') +
     '<div class="box"><b>Parts:</b> All replacement parts installed are new. No used, rebuilt or reconditioned parts were installed.<br>' +
-    '<b>Guarantee:</b> ' + esc_(GUARANTEE) + '.<br>' +
+    '<b>Guarantee:</b> ' + esc_(d.guarantee || GUARANTEE) + '.<br>' +
     '<b>Labor rate:</b> ' + money_(LABOR_RATE) + ' per hour.<br>' +
     '<b>Replaced parts:</b> ' + esc_(sigParts || 'Disposed of') + '.' + (em.status === 'signed' ? '<br><b>Estimate:</b> signed electronically by ' + esc_(em.name) + '.' : '') + '</div>' +
     (o.pay && !o.paid ? '<p style="font-size:11pt"><b>Pay online:</b> <a href="' + esc_(o.pay) + '">' + esc_(o.pay) + '</a></p>' : '') +

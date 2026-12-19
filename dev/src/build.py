@@ -50,6 +50,7 @@ shell='''<div class="app">
           <p class="hint" id="altHint">The quote text offers these times too. When they pick one, tap Book this time.</p>
         </div></div></div>
     <div class="meta" style="margin-top:12px">Quote lines</div>
+    <p class="nogq" id="qOwnNote" hidden><b>Customer\u2019s own parts: no guarantee.</b> The estimate tells them, and they have to check a box saying they understand before they can sign. Leave part prices blank for anything they bring.</p>
     <div id="qLines"></div>
     <div class="acts"><select id="qPick" aria-label="Add from price list"></select><button type="button" id="qAdd">Add</button></div>
     <div class="acts"><button type="button" id="qCustom">+ Custom line</button><button type="button" id="qPart">+ Parts</button><button type="button" id="qLab" hidden>+ Labor</button><button type="button" id="qFee">+ $20 distance fee</button></div>
@@ -147,8 +148,8 @@ shell='''<div class="app">
     <label for="nwAddr">Address <span class="opt">(if you have it)</span></label><input id="nwAddr" type="text" autocomplete="off">
     <div class="nrow" id="nwWhen"><div><label for="nwDay">Day <span class="opt">(if set)</span></label><input id="nwDay" type="date"></div><div><label for="nwHour">Time</label><select id="nwHour"><option value="any">Any time</option></select></div></div>
     <label for="nwThere">Will they be there?</label><select id="nwThere"><option value="">Not asked yet</option><option value="yes">Yes</option><option value="no">No, keys left out or car unlocked</option></select>
-    <div id="nwExtra"><label for="nwNotes">Notes</label><textarea id="nwNotes" rows="3" placeholder="What they told you"></textarea>
-    <label class="tick"><input type="checkbox" id="nwOwn"> They have their own parts</label></div>
+    <div id="nwExtra"><label for="nwNotes">Notes</label><textarea id="nwNotes" rows="3" placeholder="What they told you"></textarea></div>
+    <label class="tick"><input type="checkbox" id="nwOwn"> They're supplying their own parts (no guarantee on the job)</label>
     <label class="tick"><input type="checkbox" id="nwOk"> They said it's OK to text them</label>
   </div>
   <div class="acts"><button type="button" id="nwSave" class="pri">Add job</button></div>
